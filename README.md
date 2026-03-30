@@ -105,10 +105,7 @@ Creează tabelele:
 ### 5. Rulare seeder (opțional — 35 prompt-uri pre-configurate)
 
 ```bash
-php artisan tinker --execute="
-require_once base_path('packages/concept24/nova-ai-studio/database/seeders/AiStudioPromptSeeder.php');
-(new \Concept24\NovaAiStudio\Database\Seeders\AiStudioPromptSeeder())->run();
-"
+php artisan db:seed --class="Concept24\NovaAiStudio\Database\Seeders\AiStudioPromptSeeder"
 ```
 
 Seeder-ul folosește `updateOrCreate` — poate fi rulat repetat fără duplicate.
