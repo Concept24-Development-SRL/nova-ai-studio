@@ -2,6 +2,7 @@
     "name": "concept24/nova-ai-studio",
     "description": "Standalone Laravel Nova Tool with AI capabilities: Text Generation, Image Generation, Visual Analysis, and Chat via OpenRouter.",
     "keywords": ["laravel", "nova", "ai", "openrouter", "chat", "tool", "gpt", "gemini"],
+    "version": "2.0.0",
     "license": "MIT",
     "type": "library",
     "require": {
@@ -10,7 +11,8 @@
     },
     "autoload": {
         "psr-4": {
-            "Concept24\\NovaAiStudio\\": "src/"
+            "Concept24\\NovaAiStudio\\": "src/",
+            "Concept24\\NovaAiStudio\\Database\\Seeders\\": "database/seeders/"
         }
     },
     "extra": {

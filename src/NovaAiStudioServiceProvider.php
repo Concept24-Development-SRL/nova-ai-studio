@@ -20,6 +20,41 @@ class NovaAiStudioServiceProvider extends ServiceProvider
             __DIR__.'/../config/nova-ai-studio.php' => config_path('nova-ai-studio.php'),
         ], 'nova-ai-studio-config');
 
+        $this->publishes([
+            __DIR__.'/../resources/lang' => resource_path('lang/vendor/nova-ai-studio'),
+        ], 'nova-ai-studio-lang');
+
+        $this->publishes([
+            __DIR__.'/../database/migrations' => database_path('migrations'),
+        ], 'nova-ai-studio-migrations');
+
+        $this->publishes([
+            __DIR__.'/../database/seeders' => database_path('seeders/vendor/nova-ai-studio'),
+        ], 'nova-ai-studio-seeders');
+
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+
+        Nova::serving(function () {
+            $locale      = app('valuestore')->get('ADMIN_LANG', app()->getLocale());
+            $packagePath = file_exists(__DIR__."/../resources/lang/{$locale}.json")
+                ? __DIR__."/../resources/lang/{$locale}.json"
+                : __DIR__.'/../resources/lang/en.json';
+
+            $translations = file_exists($packagePath)
+                ? (json_decode(file_get_contents($packagePath), true) ?? [])
+                : [];
+
+            $publishedPath = resource_path("lang/vendor/nova-ai-studio/{$locale}.json");
+            if (file_exists($publishedPath)) {
+                $published    = json_decode(file_get_contents($publishedPath), true) ?? [];
+                $translations = array_merge($translations, $published);
+            }
+
+            if (! empty($translations)) {
+                Nova::translations($translations);
+            }
+        });
+
         $this->app->booted(function () {
             $this->registerInertiaRoute();
             $this->registerApiRoutes();

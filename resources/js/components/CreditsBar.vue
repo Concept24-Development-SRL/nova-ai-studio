@@ -1,13 +1,13 @@
 <template>
     <div class="credits-bar">
         <div class="cb-left">
-            <span class="cb-label">AI Studio</span>
+            <span class="cb-label">{{ __('AI Studio') }}</span>
         </div>
         <div class="cb-right">
-            <template v-if="loading">
+            <template v-if="loading && credits === null">
                 <span class="cb-skeleton" />
             </template>
-            <template v-else-if="credits !== null">
+            <template v-if="credits !== null">
                 <span class="cb-badge" :class="creditClass">
                     <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
                         <circle cx="5" cy="5" r="4" />
@@ -15,7 +15,7 @@
                     ${{ formattedCredits }}
                 </span>
                 <span class="cb-sep">·</span>
-                <span class="cb-info">Credite</span>
+                <span class="cb-info">{{ __('Credite') }}</span>
             </template>
 
             <template v-if="lastCost">
@@ -25,10 +25,10 @@
 
             <template v-if="sessionCost > 0">
                 <span class="cb-sep">·</span>
-                <span class="cb-session">Sesiune: ${{ formatCost(sessionCost) }}</span>
+                <span class="cb-session">{{ __('Sesiune') }}: ${{ formatCost(sessionCost) }}</span>
             </template>
 
-            <button class="cb-refresh" :class="{ spinning: loading }" @click="$emit('refresh')" title="Reîncarcă credite">
+            <button class="cb-refresh" :class="{ spinning: loading }" @click="$emit('refresh')" :title="__('Reîncarcă credite')">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" />
                     <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
@@ -50,14 +50,20 @@ export default {
     emits: ['refresh'],
 
     computed: {
+        creditsValue() {
+            return this.credits !== null ? parseFloat(this.credits) : null
+        },
+
         formattedCredits() {
-            return this.credits !== null ? this.credits.toFixed(4) : '–'
+            return this.creditsValue !== null && !isNaN(this.creditsValue)
+                ? this.creditsValue.toFixed(4)
+                : '–'
         },
 
         creditClass() {
-            if (this.credits === null) { return 'neutral' }
-            if (this.credits < 0.1) { return 'danger' }
-            if (this.credits < 1) { return 'warning' }
+            if (this.creditsValue === null || isNaN(this.creditsValue)) { return 'neutral' }
+            if (this.creditsValue < 0.1) { return 'danger' }
+            if (this.creditsValue < 1) { return 'warning' }
             return 'success'
         },
     },

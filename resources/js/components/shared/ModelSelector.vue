@@ -2,6 +2,7 @@
     <el-select
         :model-value="modelValue"
         filterable
+        :teleported="false"
         :placeholder="placeholder"
         :loading="loading"
         class="model-selector"
@@ -37,7 +38,11 @@
 </template>
 
 <script>
+import { ElSelect, ElOption, ElOptionGroup } from 'element-plus'
+
 export default {
+    components: { ElSelect, ElOption, ElOptionGroup },
+
     props: {
         modelValue: { type: String, default: '' },
         models: { type: Array, default: () => [] },

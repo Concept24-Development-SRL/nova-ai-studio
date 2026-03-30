@@ -2,6 +2,7 @@
 
 namespace Concept24\NovaAiStudio\Http\Controllers;
 
+use Concept24\NovaAiStudio\Models\AiStudioLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -14,6 +15,8 @@ class VisionController extends AiStudioController
      */
     public function analyze(Request $request): JsonResponse
     {
+        set_time_limit(0);
+
         $allowedModels = $this->getAllowedVisionModelIds();
         $model         = $request->input('model', '');
 
@@ -74,6 +77,7 @@ class VisionController extends AiStudioController
             ]);
         }
 
+        $this->logUsage(AiStudioLog::ACTION_VISION_ANALYSIS, $model, $cost ?? null);
         $this->invalidateCreditsCache();
 
         return response()->json([

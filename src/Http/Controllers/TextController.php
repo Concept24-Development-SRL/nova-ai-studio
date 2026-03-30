@@ -2,9 +2,11 @@
 
 namespace Concept24\NovaAiStudio\Http\Controllers;
 
+use Concept24\NovaAiStudio\Models\AiStudioLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class TextController extends AiStudioController
 {
@@ -14,6 +16,7 @@ class TextController extends AiStudioController
      */
     public function generate(Request $request): JsonResponse
     {
+        set_time_limit(0);
         $allowedTemplates = [
             'general', 'seo_meta_title', 'seo_meta_description',
             'social_media_post', 'button_name', 'article_title', 'article_content',
@@ -96,7 +99,27 @@ class TextController extends AiStudioController
             }
 
             $text = trim($response->json('choices.0.message.content', ''));
+
+            // Fallback: some models put content elsewhere
+            if (empty($text)) {
+                $text = trim($response->json('choices.0.message.reasoning', ''));
+            }
+
             $cost = $this->extractCost($response);
+
+            if (empty($text)) {
+                $errorMsg = $response->json('error.message')
+                    ?? $response->json('choices.0.message.refusal')
+                    ?? 'Modelul nu a returnat niciun text. Încearcă un model diferit.';
+
+                Log::warning('nova-ai-studio text empty', [
+                    'model'   => $model,
+                    'status'  => $response->status(),
+                    'content' => $response->json('choices.0.message'),
+                ]);
+
+                return response()->json(['success' => false, 'message' => $errorMsg, 'text' => '']);
+            }
 
             if ($addSiteName && $template === 'seo_meta_title' && ! empty($text)) {
                 $siteName = config('app.name');
@@ -112,12 +135,74 @@ class TextController extends AiStudioController
             ]);
         }
 
+        $this->logUsage(AiStudioLog::ACTION_TEXT_GENERATION, $model, $cost ?? null);
         $this->invalidateCreditsCache();
 
         return response()->json([
             'success' => true,
             'message' => 'Textul a fost generat cu succes.',
             'text'    => $text,
+            'cost'    => $cost ?? null,
+        ]);
+    }
+
+    /**
+     * Translate text to a single target language using OpenRouter.
+     */
+    public function translate(Request $request): JsonResponse
+    {
+        $allowedLangs = ['ro', 'en', 'de', 'fr', 'es', 'it', 'hu', 'bg', 'pl', 'cs', 'nl', 'pt', 'ru', 'tr', 'ar', 'zh', 'ja', 'ko'];
+
+        $model      = $request->input('model', '');
+        $targetLang = $request->input('target_lang', 'en');
+
+        $allowedModels = $this->getAllowedModelIds();
+        if (! in_array($model, $allowedModels)) {
+            return response()->json(['success' => false, 'message' => 'Invalid model'], 422);
+        }
+
+        if (! in_array($targetLang, $allowedLangs)) {
+            return response()->json(['success' => false, 'message' => 'Invalid target language'], 422);
+        }
+
+        $text = mb_substr(strip_tags($request->input('text', '')), 0, 5000);
+        if (empty($text)) {
+            return response()->json(['success' => false, 'message' => 'Text is required'], 422);
+        }
+
+        try {
+            $response = Http::withToken(config('nova-ai-studio.openrouter_api_key'))
+                ->timeout(config('nova-ai-studio.timeout_text', 60))
+                ->post('https://openrouter.ai/api/v1/chat/completions', [
+                    'model'                 => $model,
+                    'messages'              => [
+                        ['role' => 'system', 'content' => "You are a professional translator. Translate the following text to {$targetLang}. Return only the translated text, no explanations."],
+                        ['role' => 'user',   'content' => $text],
+                    ],
+                    'temperature'           => 0.1,
+                    'max_completion_tokens' => 2000,
+                ]);
+
+            if (! $response->successful()) {
+                throw new \RuntimeException('OpenRouter API request failed: '.$response->status());
+            }
+
+            $translated = trim($response->json('choices.0.message.content', ''));
+            $cost       = $this->extractCost($response);
+
+            if (empty($translated)) {
+                throw new \RuntimeException('Modelul nu a returnat niciun răspuns.');
+            }
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+
+        $this->logUsage(AiStudioLog::ACTION_TEXT_TRANSLATION, $model, $cost ?? null);
+        $this->invalidateCreditsCache();
+
+        return response()->json([
+            'success' => true,
+            'text'    => $translated,
             'cost'    => $cost ?? null,
         ]);
     }

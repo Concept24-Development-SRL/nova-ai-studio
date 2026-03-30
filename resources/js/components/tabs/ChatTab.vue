@@ -7,10 +7,10 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
                     </svg>
-                    New Chat
+                    {{ __('New Chat') }}
                     <span class="ct-shortcut">Ctrl+N</span>
                 </button>
-                <button class="ct-sidebar-toggle" @click="sidebarCollapsed = !sidebarCollapsed" title="Ascunde sidebar">
+                <button class="ct-sidebar-toggle" @click="sidebarCollapsed = !sidebarCollapsed" :title="__('Ascunde sidebar')">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>
                     </svg>
@@ -22,7 +22,7 @@
                 <svg class="ct-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                 </svg>
-                <input v-model="searchQuery" type="text" class="ct-search" placeholder="Caută conversații...">
+                <input v-model="searchQuery" type="text" class="ct-search" :placeholder="__('Caută conversații...')">
             </div>
 
             <!-- Conversation list -->
@@ -36,8 +36,8 @@
                         :class="{ 'ct-conv-item--active': conv.id === activeConversationId }"
                         @click="selectConversation(conv.id)"
                     >
-                        <span class="ct-conv-title">{{ conv.title || 'Conversație nouă' }}</span>
-                        <button class="ct-conv-delete" @click.stop="deleteConversation(conv.id)" title="Șterge">
+                        <span class="ct-conv-title">{{ conv.title || __('Conversație nouă') }}</span>
+                        <button class="ct-conv-delete" @click.stop="deleteConversation(conv.id)" :title="__('Șterge')">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                             </svg>
@@ -45,13 +45,13 @@
                     </div>
                 </template>
                 <div v-if="groupedConversations.length === 0" class="ct-no-convs">
-                    Nicio conversație
+                    {{ __('Nicio conversație') }}
                 </div>
             </div>
         </div>
 
         <!-- Sidebar collapsed toggle -->
-        <button v-if="sidebarCollapsed" class="ct-sidebar-open" @click="sidebarCollapsed = false" title="Arată sidebar">
+        <button v-if="sidebarCollapsed" class="ct-sidebar-open" @click="sidebarCollapsed = false" :title="__('Arată sidebar')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>
             </svg>
@@ -69,9 +69,9 @@
                         placeholder="Model..."
                     />
                 </div>
-                <div class="ct-topbar-title">{{ activeConversation?.title || 'Chat nou' }}</div>
+                <div class="ct-topbar-title">{{ activeConversation?.title || __('Chat nou') }}</div>
                 <div class="ct-topbar-right">
-                    <button v-if="activeMessages.length" class="ct-clear-btn" @click="clearConversation" title="Golește conversația">
+                    <button v-if="activeMessages.length" class="ct-clear-btn" @click="clearConversation" :title="__('Golește conversația')">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                         </svg>
@@ -85,15 +85,40 @@
                     <svg :class="{ 'ct-chevron--open': showSystemPrompt }" class="ct-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="9 18 15 12 9 6"/>
                     </svg>
-                    System Prompt
+                    {{ __('System Prompt') }}
                 </button>
                 <div v-if="showSystemPrompt" class="ct-system-body">
                     <textarea
                         v-model="systemPrompt"
                         class="ct-system-textarea"
                         rows="3"
-                        placeholder="Instrucțiuni opționale pentru AI (ex: Ești un expert în e-commerce...)"
+                        :placeholder="__('Instrucțiuni opționale pentru AI (ex: Ești un expert în e-commerce...)')"
                     />
+                </div>
+            </div>
+
+            <!-- Saved prompts (collapsible, select only) -->
+            <div class="ct-system-prompt">
+                <button class="ct-system-toggle" @click="showPromptPanel = !showPromptPanel">
+                    <svg :class="{ 'ct-chevron--open': showPromptPanel }" class="ct-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                    {{ __('Prompt-uri salvate') }}
+                    <span v-if="savedPrompts.length" class="ct-prompts-count">{{ savedPrompts.length }}</span>
+                </button>
+                <div v-if="showPromptPanel" class="ct-prompts-body">
+                    <div class="ct-prompts-items">
+                        <div v-for="p in savedPrompts" :key="p.id" class="ct-prompts-item" @click="usePromptFromPanel({ content: p.content })">
+                            <div class="ct-prompts-item-text">
+                                <span class="ct-prompts-item-title">{{ p.title }}</span>
+                                <span class="ct-prompts-item-preview">{{ p.content.substring(0, 80) }}{{ p.content.length > 80 ? '...' : '' }}</span>
+                            </div>
+                            <div class="ct-prompts-item-pills">
+                                <span v-if="p.is_shared" class="ct-prompts-pill ct-prompts-pill--shared">{{ __('Partajat') }}</span>
+                            </div>
+                        </div>
+                        <div v-if="!savedPrompts.length" class="ct-prompts-empty">{{ __('Niciun prompt salvat') }}</div>
+                    </div>
                 </div>
             </div>
 
@@ -102,17 +127,11 @@
                 <!-- Empty state -->
                 <div v-if="activeMessages.length === 0" class="ct-empty">
                     <div class="ct-empty-icon">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 2a4 4 0 0 1 4 4v1a3 3 0 0 1 3 3v1a2 2 0 0 1-2 2h-1v3a4 4 0 0 1-8 0v-3H7a2 2 0 0 1-2-2v-1a3 3 0 0 1 3-3V6a4 4 0 0 1 4-4z"/>
+                        <svg width="40" height="40" viewBox="0 0 640 640" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M240 88C240 74.7 229.3 64 216 64C202.7 64 192 74.7 192 88L192 128C156.7 128 128 156.7 128 192L88 192C74.7 192 64 202.7 64 216C64 229.3 74.7 240 88 240L128 240L128 296L88 296C74.7 296 64 306.7 64 320C64 333.3 74.7 344 88 344L128 344L128 400L88 400C74.7 400 64 410.7 64 424C64 437.3 74.7 448 88 448L128 448C128 483.3 156.7 512 192 512L192 552C192 565.3 202.7 576 216 576C229.3 576 240 565.3 240 552L240 512L296 512L296 552C296 565.3 306.7 576 320 576C333.3 576 344 565.3 344 552L344 512L400 512L400 552C400 565.3 410.7 576 424 576C437.3 576 448 565.3 448 552L448 512C483.3 512 512 483.3 512 448L552 448C565.3 448 576 437.3 576 424C576 410.7 565.3 400 552 400L512 400L512 344L552 344C565.3 344 576 333.3 576 320C576 306.7 565.3 296 552 296L512 296L512 240L552 240C565.3 240 576 229.3 576 216C576 202.7 565.3 192 552 192L512 192C512 156.7 483.3 128 448 128L448 88C448 74.7 437.3 64 424 64C410.7 64 400 74.7 400 88L400 128L344 128L344 88C344 74.7 333.3 64 320 64C306.7 64 296 74.7 296 88L296 128L240 128L240 88zM176 192C176 183.2 183.2 176 192 176L448 176C456.8 176 464 183.2 464 192L464 448C464 456.8 456.8 464 448 464L192 464C183.2 464 176 456.8 176 448L176 192zM400 236C389 236 380 245 380 256L380 384C380 395 389 404 400 404C411 404 420 395 420 384L420 256C420 245 411 236 400 236zM298.3 248C295.1 240.7 287.9 236 280 236C272.1 236 264.9 240.7 261.7 248L205.7 376C201.3 386.1 205.9 397.9 216 402.3C226.1 406.7 237.9 402.1 242.3 392L247.6 380L312.4 380L317.7 392C322.1 402.1 333.9 406.7 344 402.3C354.1 397.9 358.7 386.1 354.3 376L298.3 248zM280 305.9L294.9 340L265.1 340L280 305.9z"/>
                         </svg>
                     </div>
-                    <h3 class="ct-empty-title">Cu ce te pot ajuta?</h3>
-                    <div class="ct-suggestions">
-                        <button v-for="s in suggestions" :key="s.text" class="ct-suggestion" @click="useSuggestion(s.text)">
-                            <span class="ct-suggestion-icon">{{ s.icon }}</span>
-                            <span class="ct-suggestion-text">{{ s.text }}</span>
-                        </button>
-                    </div>
+                    <h3 class="ct-empty-title">{{ __('Cu ce te pot ajuta?') }}</h3>
                 </div>
 
                 <!-- Messages -->
@@ -127,24 +146,19 @@
 
             <!-- Input area -->
             <div class="ct-input-area">
-                <div class="ct-input-row">
-                    <!-- Plus menu -->
-                    <div class="ct-plus-wrap">
-                        <button class="ct-plus-btn" @click="showPlusMenu = !showPlusMenu">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                            </svg>
-                        </button>
-                        <transition name="ai-fade">
-                            <div v-if="showPlusMenu" class="ct-plus-menu">
-                                <button v-for="item in plusMenuItems" :key="item.label" class="ct-plus-item" @click="plusItemClick(item)">
-                                    <span class="ct-plus-item-icon">{{ item.icon }}</span>
-                                    {{ item.label }}
-                                    <span v-if="item.comingSoon" class="ct-coming-soon">soon</span>
-                                </button>
-                            </div>
-                        </transition>
+                <!-- Web search active pill -->
+                <transition name="ct-ws-pill">
+                    <div v-if="webSearchEnabled && !isPerplexityModel" class="ct-ws-pill">
+                        <span class="ct-ws-dot"></span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                        </svg>
+                        <span>{{ __('Web Search activ') }}</span>
+                        <button class="ct-ws-close" @click="webSearchEnabled = false" :title="__('Dezactivează Web Search')">×</button>
                     </div>
+                </transition>
+
+                <div class="ct-input-row">
 
                     <!-- Textarea -->
                     <div class="ct-textarea-wrap">
@@ -153,7 +167,7 @@
                             v-model="inputText"
                             class="ct-textarea"
                             rows="1"
-                            placeholder="Scrie un mesaj..."
+                            :placeholder="__('Scrie un mesaj...')"
                             @input="autoResize"
                             @keydown="handleKeydown"
                         />
@@ -161,10 +175,16 @@
 
                     <!-- Right controls -->
                     <div class="ct-input-controls">
-                        <!-- Mic button -->
-                        <button class="ct-icon-btn" title="Microphone (coming soon)">
+                        <!-- Web search toggle — hidden for Perplexity (built-in search) -->
+                        <button
+                            v-if="!isPerplexityModel"
+                            class="ct-icon-btn"
+                            :class="{ 'ct-icon-btn--active': webSearchEnabled }"
+                            :title="webSearchEnabled ? __('Web Search: activ') : __('Web Search: inactiv')"
+                            @click="webSearchEnabled = !webSearchEnabled"
+                        >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
+                                <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                             </svg>
                         </button>
 
@@ -173,19 +193,19 @@
                             v-if="isStreaming"
                             class="ct-stop-btn"
                             @click="abortStream"
-                            title="Oprește generarea"
+                            :title="__('Oprește generarea')"
                         >
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                                 <rect x="4" y="4" width="16" height="16" rx="2"/>
                             </svg>
-                            Stop
+                            {{ __('Stop') }}
                         </button>
                         <button
                             v-else
                             class="ct-send-btn"
                             :disabled="!canSend"
                             @click="sendMessage"
-                            title="Trimite (Enter)"
+                            :title="__('Trimite (Enter)')"
                         >
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                 <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
@@ -194,10 +214,11 @@
                     </div>
                 </div>
                 <div class="ct-input-footer">
-                    <span class="ct-footer-hint">AI poate face greșeli. Verifică informațiile importante.</span>
+                    <span class="ct-footer-hint">{{ __('AI poate face greșeli. Verifică informațiile importante.') }}</span>
                 </div>
             </div>
         </div>
+
     </div>
 </template>
 
@@ -205,22 +226,8 @@
 import ModelSelector from '../shared/ModelSelector.vue'
 import ChatMessage from '../chat/ChatMessage.vue'
 
-const STORAGE_KEY = 'nova_ai_studio_conversations'
-
 function generateId() {
     return Date.now().toString(36) + Math.random().toString(36).substring(2, 8)
-}
-
-function loadConversations() {
-    try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []
-    } catch {
-        return []
-    }
-}
-
-function saveConversations(conversations) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations))
 }
 
 export default {
@@ -237,9 +244,12 @@ export default {
 
     data() {
         return {
-            conversations: loadConversations(),
+            conversations: [],
             activeConversationId: null,
-            currentModel: 'openrouter/auto',
+            loadingConversations: true,
+            showPromptPanel: false,
+            savedPrompts: [],
+            currentModel: 'x-ai/grok-4.1-fast',
             systemPrompt: '',
             showSystemPrompt: false,
             inputText: '',
@@ -248,24 +258,8 @@ export default {
             abortController: null,
             searchQuery: '',
             sidebarCollapsed: false,
-            showPlusMenu: false,
             autoScrollEnabled: true,
-
-            suggestions: [
-                { icon: '🛒', text: 'Optimizează descriere produs' },
-                { icon: '📧', text: 'Scrie un email marketing' },
-                { icon: '📊', text: 'Analizează competitori' },
-                { icon: '🏷️', text: 'Generează titluri SEO' },
-            ],
-
-            plusMenuItems: [
-                { icon: '🖼️', label: 'Image', comingSoon: true },
-                { icon: '🎮', label: 'Interactive App', comingSoon: true },
-                { icon: '🌐', label: 'Landing Page', comingSoon: true },
-                { icon: '🕹️', label: '2D Game', comingSoon: true },
-                { icon: '🎲', label: '3D Game', comingSoon: true },
-                { icon: '📦', label: 'Create Artifact', comingSoon: true },
-            ],
+            webSearchEnabled: false,
         }
     },
 
@@ -280,6 +274,14 @@ export default {
 
         canSend() {
             return this.inputText.trim() && this.currentModel && !this.isStreaming
+        },
+
+        isPerplexityModel() {
+            return this.currentModel?.startsWith('perplexity/')
+        },
+
+        currentUserId() {
+            return this.$store?.getters?.currentUser?.id
         },
 
         filteredConversations() {
@@ -309,15 +311,15 @@ export default {
                 let label
 
                 if (date >= today) {
-                    label = 'Astăzi'
+                    label = this.__('Astăzi')
                 } else if (date >= yesterday) {
-                    label = 'Ieri'
+                    label = this.__('Ieri')
                 } else if (date >= sevenDaysAgo) {
-                    label = 'Ultimele 7 zile'
+                    label = this.__('Ultimele 7 zile')
                 } else {
                     const months = [
-                        'Ianuarie', 'Februarie', 'Martie', 'Aprilie', 'Mai', 'Iunie',
-                        'Iulie', 'August', 'Septembrie', 'Octombrie', 'Noiembrie', 'Decembrie',
+                        this.__('Ianuarie'), this.__('Februarie'), this.__('Martie'), this.__('Aprilie'), this.__('Mai'), this.__('Iunie'),
+                        this.__('Iulie'), this.__('August'), this.__('Septembrie'), this.__('Octombrie'), this.__('Noiembrie'), this.__('Decembrie'),
                     ]
                     label = months[date.getMonth()] + ' ' + date.getFullYear()
                 }
@@ -331,6 +333,18 @@ export default {
     },
 
     watch: {
+        currentModel(val) {
+            if (val?.startsWith('perplexity/') && this.webSearchEnabled) {
+                this.webSearchEnabled = false
+            }
+        },
+
+        showPromptPanel(val) {
+            if (val && !this.savedPrompts.length) {
+                this.loadSavedPrompts()
+            }
+        },
+
         activeMessages: {
             handler() {
                 if (this.autoScrollEnabled) {
@@ -341,20 +355,24 @@ export default {
         },
     },
 
-    mounted() {
-        // Select most recent conversation or create new one
+    async mounted() {
+        await this.loadConversationsFromApi()
+
         if (this.conversations.length) {
             this.activeConversationId = this.conversations[0].id
             const conv = this.activeConversation
             if (conv) {
-                this.currentModel = conv.model || 'openrouter/auto'
                 this.systemPrompt = conv.systemPrompt || ''
             }
+            await this.loadMessagesForConversation(this.conversations[0].id)
+            // Only use conversation model if it has messages (started conversation)
+            if (conv && conv.messages?.length && conv.model) {
+                this.currentModel = conv.model
+            }
         } else {
-            this.newConversation()
+            await this.newConversation()
         }
 
-        // Keyboard shortcut
         this._keyHandler = (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
                 e.preventDefault()
@@ -362,57 +380,106 @@ export default {
             }
         }
         document.addEventListener('keydown', this._keyHandler)
-
-        // Click outside to close plus menu
-        this._clickOutside = (e) => {
-            if (this.showPlusMenu && !e.target.closest('.ct-plus-wrap')) {
-                this.showPlusMenu = false
-            }
-        }
-        document.addEventListener('click', this._clickOutside)
     },
 
     beforeUnmount() {
         document.removeEventListener('keydown', this._keyHandler)
-        document.removeEventListener('click', this._clickOutside)
         if (this.abortController) {
             this.abortController.abort()
         }
     },
 
     methods: {
-        newConversation() {
-            const conv = {
-                id: generateId(),
-                title: '',
-                messages: [],
-                model: this.currentModel,
-                systemPrompt: '',
-                createdAt: new Date().toISOString(),
+        async loadConversationsFromApi() {
+            this.loadingConversations = true
+            try {
+                const res = await Nova.request().get('/nova-vendor/nova-ai-studio/conversations')
+                if (res.data.success) {
+                    this.conversations = (res.data.conversations || []).map(c => ({
+                        id: c.id,
+                        title: c.title || '',
+                        messages: [],
+                        model: c.model || 'openrouter/auto',
+                        systemPrompt: c.system_prompt || '',
+                        createdAt: c.created_at,
+                        _messagesLoaded: false,
+                    }))
+                }
+            } catch (e) {
+                console.error('Failed to load conversations', e)
+            } finally {
+                this.loadingConversations = false
             }
-            this.conversations.unshift(conv)
-            this.activeConversationId = conv.id
-            this.systemPrompt = ''
-            this.inputText = ''
-            this.error = ''
-            this.persist()
-            this.$nextTick(() => {
-                this.$refs.inputArea?.focus()
-            })
         },
 
-        selectConversation(id) {
+        async loadMessagesForConversation(convId) {
+            try {
+                const res = await Nova.request().get(`/nova-vendor/nova-ai-studio/conversations/${convId}`)
+                if (res.data.success) {
+                    const conv = this.conversations.find(c => c.id === convId)
+                    if (conv) {
+                        conv.messages = (res.data.messages || []).map(m => ({
+                            id: m.id,
+                            role: m.role,
+                            content: m.content,
+                            displayText: m.display_text || '',
+                            isStreaming: false,
+                        }))
+                        conv._messagesLoaded = true
+                    }
+                }
+            } catch (e) {
+                console.error('Failed to load messages', e)
+            }
+        },
+
+        async newConversation() {
+            try {
+                const res = await Nova.request().post('/nova-vendor/nova-ai-studio/conversations', {
+                    title: '',
+                    model: this.currentModel,
+                    system_prompt: '',
+                })
+                if (res.data.success) {
+                    const c = res.data.conversation
+                    this.conversations.unshift({
+                        id: c.id,
+                        title: '',
+                        messages: [],
+                        model: c.model || this.currentModel,
+                        systemPrompt: '',
+                        createdAt: c.created_at,
+                        _messagesLoaded: true,
+                    })
+                    this.activeConversationId = c.id
+                    this.systemPrompt = ''
+                    this.inputText = ''
+                    this.error = ''
+                }
+            } catch (e) {
+                console.error('Failed to create conversation', e)
+            }
+            this.$nextTick(() => this.$refs.inputArea?.focus())
+        },
+
+        async selectConversation(id) {
             this.activeConversationId = id
             const conv = this.activeConversation
             if (conv) {
-                this.currentModel = conv.model || 'openrouter/auto'
                 this.systemPrompt = conv.systemPrompt || ''
+                if (!conv._messagesLoaded) {
+                    await this.loadMessagesForConversation(id)
+                }
+                // Use conversation model only if it has messages, otherwise default
+                this.currentModel = (conv.messages?.length && conv.model)
+                    ? conv.model
+                    : 'x-ai/grok-4.1-fast'
             }
             this.error = ''
             this.$nextTick(() => this.scrollToBottom())
         },
 
-        deleteConversation(id) {
+        async deleteConversation(id) {
             const idx = this.conversations.findIndex(c => c.id === id)
             if (idx === -1) { return }
             this.conversations.splice(idx, 1)
@@ -424,22 +491,15 @@ export default {
                     this.newConversation()
                 }
             }
-            this.persist()
+            try { await Nova.request().delete(`/nova-vendor/nova-ai-studio/conversations/${id}`) } catch (e) { console.error(e) }
         },
 
-        clearConversation() {
+        async clearConversation() {
             if (!this.activeConversation) { return }
+            const id = this.activeConversation.id
             this.activeConversation.messages = []
             this.activeConversation.title = ''
-            this.persist()
-        },
-
-        useSuggestion(text) {
-            this.inputText = text
-            this.$nextTick(() => {
-                this.autoResize()
-                this.$refs.inputArea?.focus()
-            })
+            try { await Nova.request().delete(`/nova-vendor/nova-ai-studio/conversations/${id}/messages`) } catch (e) { console.error(e) }
         },
 
         handleKeydown(e) {
@@ -477,33 +537,34 @@ export default {
 
             const userText = this.inputText.trim()
             this.inputText = ''
-            this.error = ''
+            this.error     = ''
             this.$nextTick(() => this.autoResize())
 
             // Save model & system prompt to conversation
-            conv.model = this.currentModel
+            conv.model        = this.currentModel
             conv.systemPrompt = this.systemPrompt
 
             // Add user message
             conv.messages.push({
-                id: generateId(),
-                role: 'user',
-                content: userText,
+                id:          generateId(),
+                role:        'user',
+                content:     userText,
+                displayText: userText,
                 isStreaming: false,
             })
 
             // Add assistant placeholder
-            const assistantMsg = {
-                id: generateId(),
+            const assistantMsgId = generateId()
+            conv.messages.push({
+                id: assistantMsgId,
                 role: 'assistant',
                 content: '',
                 isStreaming: true,
-            }
-            conv.messages.push(assistantMsg)
+            })
             this.autoScrollEnabled = true
             this.persist()
 
-            // Build messages payload (exclude isStreaming, id)
+            // Build messages payload — use text content for multimodal, strip isStreaming/id
             const messagesPayload = conv.messages
                 .filter(m => !m.isStreaming)
                 .map(m => ({ role: m.role, content: m.content }))
@@ -527,6 +588,7 @@ export default {
                         system_prompt: this.systemPrompt || null,
                         max_tokens: 4000,
                         temperature: 0.7,
+                        web_search: this.webSearchEnabled,
                     }),
                     signal: this.abortController.signal,
                 })
@@ -556,17 +618,23 @@ export default {
 
                         try {
                             const parsed = JSON.parse(data)
+                            // Access through reactive proxy by index for guaranteed Vue 3 reactivity
+                            const msgIdx = conv.messages.findIndex(m => m.id === assistantMsgId)
+                            if (msgIdx === -1) { continue }
 
                             if (parsed.type === 'delta') {
-                                assistantMsg.content += parsed.content
-                            } else if (parsed.type === 'done') {
-                                assistantMsg.isStreaming = false
-                                if (parsed.cost) {
-                                    this.$emit('cost', parsed.cost)
+                                conv.messages[msgIdx].content += parsed.content
+                                if (this.autoScrollEnabled) {
+                                    this.$nextTick(() => this.scrollToBottom())
                                 }
+                            } else if (parsed.type === 'done') {
+                                conv.messages[msgIdx].isStreaming = false
+                                if (parsed.cost) { this.$emit('cost', parsed.cost) }
+                            } else if (parsed.type === 'cost') {
+                                if (parsed.cost) { this.$emit('cost', parsed.cost) }
                             } else if (parsed.type === 'error') {
-                                assistantMsg.isStreaming = false
-                                this.error = parsed.message || 'Eroare la generare.'
+                                conv.messages[msgIdx].isStreaming = false
+                                this.error = parsed.message || this.__('Eroare la generare.')
                             }
                         } catch {
                             // Ignore malformed SSE lines
@@ -574,23 +642,31 @@ export default {
                     }
                 }
 
-                assistantMsg.isStreaming = false
+                // Ensure isStreaming = false on loop end
+                const finalIdx = conv.messages.findIndex(m => m.id === assistantMsgId)
+                if (finalIdx !== -1) { conv.messages[finalIdx].isStreaming = false }
 
                 // Auto-title: use first ~50 chars of first user message
                 if (!conv.title && conv.messages.length >= 2) {
                     const firstUserMsg = conv.messages.find(m => m.role === 'user')
                     if (firstUserMsg) {
-                        conv.title = firstUserMsg.content.substring(0, 50) + (firstUserMsg.content.length > 50 ? '...' : '')
+                        const titleText = firstUserMsg.displayText ||
+                            (typeof firstUserMsg.content === 'string'
+                                ? firstUserMsg.content
+                                : (Array.isArray(firstUserMsg.content)
+                                    ? firstUserMsg.content.filter(b => b.type === 'text').map(b => b.text).join(' ')
+                                    : ''))
+                        conv.title = titleText.substring(0, 50) + (titleText.length > 50 ? '...' : '')
                     }
                 }
             } catch (e) {
-                assistantMsg.isStreaming = false
+                const errIdx = conv.messages.findIndex(m => m.id === assistantMsgId)
+                if (errIdx !== -1) { conv.messages[errIdx].isStreaming = false }
                 if (e.name !== 'AbortError') {
-                    this.error = e.message || 'Eroare de conexiune.'
+                    this.error = e.message || this.__('Eroare de conexiune.')
                     // Remove empty assistant message on error
-                    if (!assistantMsg.content) {
-                        const idx = conv.messages.indexOf(assistantMsg)
-                        if (idx !== -1) { conv.messages.splice(idx, 1) }
+                    if (errIdx !== -1 && !conv.messages[errIdx].content) {
+                        conv.messages.splice(errIdx, 1)
                     }
                 }
             } finally {
@@ -606,14 +682,41 @@ export default {
             }
         },
 
-        plusItemClick(item) {
-            this.showPlusMenu = false
-            // All items are coming soon — no action
+
+        async persist() {
+            const conv = this.activeConversation
+            if (!conv) { return }
+            try {
+                await Nova.request().post(`/nova-vendor/nova-ai-studio/conversations/${conv.id}/messages`, {
+                    title: conv.title,
+                    model: conv.model,
+                    system_prompt: conv.systemPrompt,
+                    messages: conv.messages.filter(m => !m.isStreaming).map(m => ({
+                        role: m.role,
+                        content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content),
+                        display_text: m.displayText || null,
+                    })),
+                })
+            } catch (e) {
+                console.error('Failed to persist conversation', e)
+            }
         },
 
-        persist() {
-            saveConversations(this.conversations)
+        usePromptFromPanel({ content }) {
+            this.inputText = content
+            this.$nextTick(() => {
+                this.autoResize()
+                this.$refs.inputArea?.focus()
+            })
         },
+
+        async loadSavedPrompts() {
+            try {
+                const res = await Nova.request().get('/nova-vendor/nova-ai-studio/prompts?scope=chat')
+                if (res.data.success) { this.savedPrompts = res.data.prompts || [] }
+            } catch (e) { console.error(e) }
+        },
+
     },
 }
 </script>
@@ -623,6 +726,7 @@ export default {
     flex: 1;
     display: flex;
     overflow: hidden;
+    position: relative;
 }
 
 /* ─── Sidebar ─── */
@@ -834,7 +938,7 @@ export default {
 }
 
 .ct-topbar-left {
-    width: 220px;
+    width: 340px;
     flex-shrink: 0;
 }
 
@@ -921,6 +1025,99 @@ export default {
 }
 
 .ct-system-textarea:focus { border-color: var(--ai-accent); }
+
+/* ─── Saved Prompts (collapsible) ─── */
+.ct-prompts-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 0.3rem;
+    background: var(--ai-accent-light);
+    color: var(--ai-accent);
+    border-radius: 10px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    margin-left: 0.35rem;
+}
+
+.ct-prompts-body { padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--ai-border-soft);
+}
+
+.ct-prompts-items {
+    max-height: 200px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.ct-prompts-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: var(--ai-radius-sm);
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.ct-prompts-item:hover { background: var(--ai-bg-muted); }
+
+.ct-prompts-item-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.ct-prompts-item-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ai-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ct-prompts-item-preview {
+    font-size: 0.7rem;
+    color: var(--ai-text-faint);
+    line-height: 1.3;
+    max-height: 2.6em;
+    overflow: hidden;
+}
+
+.ct-prompts-item-pills {
+    display: flex;
+    gap: 0.25rem;
+    flex-shrink: 0;
+    align-items: center;
+}
+
+.ct-prompts-pill {
+    display: inline-block;
+    padding: 0.08rem 0.4rem;
+    font-size: 0.65rem;
+    font-weight: 600;
+    border-radius: 10px;
+    background: var(--ai-bg-muted);
+    color: var(--ai-text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.ct-prompts-pill--shared { background: var(--ai-accent-light); color: var(--ai-accent); }
+
+.ct-prompts-empty {
+    padding: 0.75rem;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--ai-text-faint);
+}
 
 /* ─── Messages area ─── */
 .ct-messages {
@@ -1042,71 +1239,6 @@ export default {
     border-color: var(--ai-accent);
 }
 
-/* Plus menu */
-.ct-plus-wrap {
-    position: relative;
-}
-
-.ct-plus-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border: none;
-    background: transparent;
-    color: var(--ai-text-muted);
-    border-radius: 50%;
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-}
-
-.ct-plus-btn:hover { background: var(--ai-bg-muted); color: var(--ai-text); }
-
-.ct-plus-menu {
-    position: absolute;
-    bottom: calc(100% + 8px);
-    left: 0;
-    min-width: 200px;
-    background: var(--ai-bg);
-    border: 1px solid var(--ai-border);
-    border-radius: var(--ai-radius);
-    box-shadow: var(--ai-shadow-md);
-    padding: 0.3rem;
-    z-index: 20;
-}
-
-.ct-plus-item {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    width: 100%;
-    padding: 0.5rem 0.65rem;
-    border: none;
-    background: transparent;
-    color: var(--ai-text);
-    font-size: 0.82rem;
-    cursor: pointer;
-    border-radius: var(--ai-radius-sm);
-    transition: background 0.1s;
-    text-align: left;
-}
-
-.ct-plus-item:hover { background: var(--ai-bg-muted); }
-
-.ct-plus-item-icon { font-size: 1rem; }
-
-.ct-coming-soon {
-    margin-left: auto;
-    font-size: 0.65rem;
-    color: var(--ai-text-faint);
-    background: var(--ai-bg-muted);
-    padding: 0.1rem 0.35rem;
-    border-radius: 3px;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-
 /* Textarea */
 .ct-textarea-wrap {
     flex: 1;
@@ -1154,6 +1286,67 @@ export default {
 }
 
 .ct-icon-btn:hover { background: var(--ai-bg-muted); color: var(--ai-text-muted); }
+
+.ct-icon-btn--active {
+    color: var(--ai-accent);
+    background: var(--ai-accent-light);
+    box-shadow: 0 0 0 2px var(--ai-accent-light), 0 0 8px rgba(99, 102, 241, 0.25);
+}
+
+.ct-icon-btn--active:hover {
+    background: var(--ai-accent-light);
+    color: var(--ai-accent-hover);
+}
+
+/* ─── Web Search active pill ─── */
+.ct-ws-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.45rem 0.22rem 0.4rem;
+    background: var(--ai-accent-light);
+    border: 1px solid var(--ai-accent);
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--ai-accent);
+    margin-bottom: 0.45rem;
+    user-select: none;
+}
+
+.ct-ws-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    flex-shrink: 0;
+    animation: ct-ws-pulse 2s ease-in-out infinite;
+}
+
+@keyframes ct-ws-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.45; transform: scale(0.85); }
+}
+
+.ct-ws-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--ai-accent);
+    font-size: 0.95rem;
+    line-height: 1;
+    padding: 0 0 0 0.1rem;
+    opacity: 0.6;
+    transition: opacity 0.15s;
+}
+
+.ct-ws-close:hover { opacity: 1; }
+
+/* Pill transition — fade + slide up (150ms enter, 100ms exit) */
+.ct-ws-pill-enter-active { transition: opacity 0.15s ease-out, transform 0.15s ease-out; }
+.ct-ws-pill-leave-active { transition: opacity 0.1s ease-in,  transform 0.1s ease-in; }
+.ct-ws-pill-enter-from,
+.ct-ws-pill-leave-to    { opacity: 0; transform: translateY(4px) scale(0.9); }
 
 .ct-send-btn {
     display: flex;

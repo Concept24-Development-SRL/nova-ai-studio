@@ -2,6 +2,7 @@
 
 namespace Concept24\NovaAiStudio\Http\Controllers;
 
+use Concept24\NovaAiStudio\Models\AiStudioLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -13,6 +14,9 @@ class ImageController extends AiStudioController
      */
     public function generate(Request $request): JsonResponse
     {
+        // Image generation can take 1-3 minutes — remove PHP execution time limit for this request
+        set_time_limit(0);
+
         $allowedIds = $this->getAllowedImageModelIds();
         $model      = $request->input('model', '');
 
@@ -65,7 +69,7 @@ class ImageController extends AiStudioController
         ]);
 
         if (! empty($imageConfig)) {
-            $payload['image_generation'] = $imageConfig;
+            $payload['image_config'] = $imageConfig;
         }
 
         try {
@@ -74,24 +78,13 @@ class ImageController extends AiStudioController
                 ->post('https://openrouter.ai/api/v1/chat/completions', $payload);
 
             if (! $response->successful()) {
-                throw new \RuntimeException('OpenRouter API request failed: '.$response->status());
+                $errorMessage = $response->json('error.message') ?? 'OpenRouter API request failed: '.$response->status();
+
+                throw new \RuntimeException($errorMessage);
             }
 
-            $content = $response->json('choices.0.message.content');
-            $cost    = $this->extractCost($response);
-
-            $imageUrl = null;
-
-            if (is_string($content) && str_starts_with($content, 'data:image/')) {
-                $imageUrl = $content;
-            } elseif (is_array($content)) {
-                foreach ($content as $block) {
-                    if (($block['type'] ?? '') === 'image_url') {
-                        $imageUrl = $block['image_url']['url'] ?? null;
-                        break;
-                    }
-                }
-            }
+            $imageUrl = $response->json('choices.0.message.images.0.image_url.url');
+            $cost     = $this->extractCost($response);
 
             if (empty($imageUrl)) {
                 throw new \RuntimeException('Modelul nu a returnat nicio imagine.');
@@ -103,6 +96,7 @@ class ImageController extends AiStudioController
             ]);
         }
 
+        $this->logUsage(AiStudioLog::ACTION_IMAGE_GENERATION, $model, $cost ?? null);
         $this->invalidateCreditsCache();
 
         return response()->json([

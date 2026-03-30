@@ -3,13 +3,13 @@
         <div class="vt-form">
             <!-- Model -->
             <div class="vt-field">
-                <label class="vt-label">Model Vision</label>
+                <label class="vt-label">{{ __('Model Vision') }}</label>
                 <ModelSelector v-model="model" :models="models" :loading="loadingModels" />
             </div>
 
             <!-- Upload image -->
             <div class="vt-field">
-                <label class="vt-label">Imaginea de analizat</label>
+                <label class="vt-label">{{ __('Imaginea de analizat') }}</label>
                 <div
                     class="vt-dropzone"
                     :class="{ 'vt-dropzone--over': dragOver, 'vt-dropzone--filled': imagePreview }"
@@ -21,8 +21,8 @@
                     <img v-if="imagePreview" :src="imagePreview" class="vt-preview-img" />
                     <template v-else>
                         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                        <span>Trage imaginea sau click pentru upload</span>
-                        <span class="vt-dropzone-hint">Max 10MB — JPEG, PNG, WebP, GIF</span>
+                        <span>{{ __('Trage imaginea sau click pentru upload') }}</span>
+                        <span class="vt-dropzone-hint">{{ __('Max 10MB — JPEG, PNG, WebP, GIF') }}</span>
                     </template>
                     <button v-if="imagePreview" class="vt-clear-img" @click.stop="clearImage">×</button>
                 </div>
@@ -31,28 +31,50 @@
 
             <!-- Max tokens slider -->
             <div class="vt-field">
-                <label class="vt-label">Lungime descriere: <strong>{{ maxTokens }} tokens</strong></label>
+                <label class="vt-label">{{ __('Lungime descriere') }}: <strong>{{ maxTokens }} {{ __('tokens') }}</strong></label>
                 <input v-model.number="maxTokens" type="range" min="100" max="4000" step="100" class="vt-range">
                 <div class="vt-range-labels">
-                    <span>Scurt</span><span>Mediu</span><span>Detaliat</span>
+                    <span>{{ __('Scurt') }}</span><span>{{ __('Mediu') }}</span><span>{{ __('Detaliat') }}</span>
                 </div>
+                <span class="vt-helper">{{ visionTokensHelperText }}</span>
+            </div>
+
+            <!-- Prompt Template -->
+            <div class="vt-field">
+                <label class="vt-label">{{ __('Prompt Template') }}</label>
+                <el-select
+                    v-model="selectedPromptId"
+                    class="vt-select"
+                    :teleported="false"
+                    clearable
+                    filterable
+                    :placeholder="__('Selectează un prompt...')"
+                    @change="onPromptTemplateChange"
+                >
+                    <el-option
+                        v-for="p in savedPrompts"
+                        :key="p.id"
+                        :label="p.title"
+                        :value="p.id"
+                    />
+                </el-select>
             </div>
 
             <!-- Prompt -->
             <div class="vt-field">
-                <label class="vt-label">Prompt personalizat <span class="vt-optional">(opțional)</span></label>
+                <label class="vt-label">{{ __('Prompt personalizat') }} <span class="vt-optional">({{ __('opțional') }})</span></label>
                 <textarea
                     v-model="prompt"
                     class="vt-textarea"
                     rows="3"
-                    placeholder="Descrie imaginea în detaliu. Concentrează-te pe detaliile tehnice, formă, culoare, materiale vizibile, caracteristici estetice..."
+                    :placeholder="__('Descrie imaginea în detaliu. Concentrează-te pe detaliile tehnice, formă, culoare, materiale vizibile, caracteristici estetice...')"
                 />
             </div>
 
             <button class="vt-btn-primary" :disabled="loading || !canAnalyze" @click="analyze">
                 <svg v-if="loading" class="vt-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
                 <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                {{ loading ? 'Se analizează...' : 'Analizează imaginea' }}
+                {{ loading ? __('Se analizează...') : __('Analizează imaginea') }}
             </button>
         </div>
 
@@ -60,14 +82,14 @@
         <transition name="ai-fade">
             <div v-if="analysis" class="vt-result">
                 <div class="vt-result-header">
-                    <span class="vt-result-label">Descriere imagine</span>
+                    <span class="vt-result-label">{{ __('Descriere imagine') }}</span>
                     <div class="vt-result-actions">
                         <span v-if="cost" class="vt-cost">-${{ formatCost(cost) }}</span>
                         <CopyButton :text="analysis" :show-label="true" />
                     </div>
                 </div>
                 <div class="vt-result-body">
-                    <textarea v-model="analysis" class="vt-textarea vt-textarea--result" rows="8" />
+                    <textarea v-model="analysis" class="vt-textarea vt-textarea--result" rows="16" />
                 </div>
             </div>
         </transition>
@@ -79,11 +101,12 @@
 </template>
 
 <script>
+import { ElSelect, ElOption } from 'element-plus'
 import ModelSelector from '../shared/ModelSelector.vue'
 import CopyButton from '../shared/CopyButton.vue'
 
 export default {
-    components: { ModelSelector, CopyButton },
+    components: { ElSelect, ElOption, ModelSelector, CopyButton },
 
     props: {
         models: { type: Array, default: () => [] },
@@ -100,6 +123,8 @@ export default {
             dragOver: false,
             maxTokens: 1000,
             prompt: '',
+            savedPrompts: [],
+            selectedPromptId: null,
             loading: false,
             analysis: '',
             error: '',
@@ -111,18 +136,46 @@ export default {
         canAnalyze() {
             return this.model && this.imageData
         },
-    },
 
-    watch: {
-        models(val) {
-            if (val.length && !this.model) {
-                const first = val[0]?.options?.[0] || val[0]
-                if (first) { this.model = first.id }
-            }
+        visionTokensHelperText() {
+            return this.__('vision_tokens_helper')
+                .replace(':count', this.maxTokens)
+                .replace(':chars', Math.round(this.maxTokens * 3.5))
+                .replace(':words', Math.round(this.maxTokens * 0.75))
         },
     },
 
+    watch: {
+        models: {
+            handler(val) {
+                if (val && val.length && !this.model) {
+                    const first = val[0]?.options?.[0] || val[0]
+                    if (first) { this.model = first.id }
+                }
+            },
+            immediate: true,
+            deep: true,
+        },
+    },
+
+    mounted() {
+        this.loadSavedPrompts()
+    },
+
     methods: {
+        async loadSavedPrompts() {
+            try {
+                const res = await Nova.request().get('/nova-vendor/nova-ai-studio/prompts?scope=vision')
+                if (res.data.success) { this.savedPrompts = res.data.prompts || [] }
+            } catch (e) { console.error('Failed to load prompts', e) }
+        },
+
+        onPromptTemplateChange(id) {
+            if (!id) { return }
+            const p = this.savedPrompts.find(s => s.id === id)
+            if (p) { this.prompt = p.content }
+        },
+
         onDrop(e) {
             this.dragOver = false
             const file = e.dataTransfer.files[0]
@@ -136,7 +189,7 @@ export default {
 
         readFile(file) {
             if (file.size > 10 * 1024 * 1024) {
-                this.error = 'Imaginea depășește 10MB.'
+                this.error = this.__('Imaginea depășește 10MB.')
                 return
             }
             const reader = new FileReader()
@@ -174,10 +227,10 @@ export default {
                     this.cost     = res.data.cost
                     if (res.data.cost) { this.$emit('cost', res.data.cost) }
                 } else {
-                    this.error = res.data.message || 'Eroare la analiză.'
+                    this.error = res.data.message || this.__('Eroare la analiză.')
                 }
             } catch (e) {
-                this.error = e?.response?.data?.message || 'Eroare de conexiune.'
+                this.error = e?.response?.data?.message || this.__('Eroare de conexiune.')
             } finally {
                 this.loading = false
             }
@@ -209,7 +262,7 @@ export default {
 
 .vt-textarea { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--ai-border); border-radius: var(--ai-radius-sm); background: var(--ai-bg-soft); color: var(--ai-text); font-size: 0.87rem; resize: vertical; transition: border-color .15s; font-family: inherit; box-sizing: border-box; }
 .vt-textarea:focus { outline: none; border-color: var(--ai-accent); }
-.vt-textarea--result { background: var(--ai-bg); min-height: 150px; }
+.vt-textarea--result { background: var(--ai-bg); min-height: 280px; }
 
 .vt-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.55rem 1.25rem; background: var(--ai-accent); color: white; border: none; border-radius: var(--ai-radius-sm); font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background .15s; align-self: flex-start; }
 .vt-btn-primary:hover:not(:disabled) { background: var(--ai-accent-hover); }
@@ -226,4 +279,7 @@ export default {
 
 .vt-error { padding: 0.6rem 0.875rem; background: #fee2e2; border: 1px solid #fca5a5; border-radius: var(--ai-radius-sm); color: #991b1b; font-size: 0.82rem; }
 .dark .vt-error { background: #450a0a; border-color: #7f1d1d; color: #fca5a5; }
+
+.vt-helper { font-size: 0.72rem; color: var(--ai-accent); font-style: italic; margin-top: 0.25rem; line-height: 1.4; }
+.vt-select { width: 100%; }
 </style>

@@ -19,7 +19,7 @@ return [
     */
 
     'chat' => [
-        'default_model' => env('NOVA_AI_STUDIO_CHAT_MODEL', 'openrouter/auto'),
+        'default_model' => env('NOVA_AI_STUDIO_CHAT_MODEL', 'x-ai/grok-4.1-fast'),
         'max_tokens'    => (int) env('NOVA_AI_STUDIO_CHAT_MAX_TOKENS', 4000),
         'history_limit' => (int) env('NOVA_AI_STUDIO_CHAT_HISTORY', 50),
     ],
@@ -57,6 +57,24 @@ return [
         ],
         'default_model'         => env('OPENROUTER_DEFAULT_VISION_MODEL', 'google/gemini-3-flash-preview'),
         'max_completion_tokens' => (int) env('OPENROUTER_VISION_MAX_TOKENS', 1000),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Web Search (OpenRouter Responses API Beta)
+    |--------------------------------------------------------------------------
+    |
+    | Activated per-request when the user toggles web search in the chat UI.
+    | engine: null (auto), "native", "exa", "firecrawl", "parallel"
+    | max_results: 1-25
+    |
+    */
+
+    'web_search' => [
+        'max_results'     => (int) env('NOVA_AI_WEB_SEARCH_MAX_RESULTS', 5),
+        'engine'          => env('NOVA_AI_WEB_SEARCH_ENGINE'),           // null = auto
+        'include_domains' => [],
+        'exclude_domains' => [],
     ],
 
     /*

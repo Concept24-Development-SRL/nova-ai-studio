@@ -2,6 +2,7 @@
 
 namespace Concept24\NovaAiStudio\Http\Controllers;
 
+use Concept24\NovaAiStudio\Models\AiStudioLog;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
@@ -10,6 +11,47 @@ use Illuminate\Support\Facades\Http;
 
 class AiStudioController
 {
+    /**
+     * Check if the API key is configured and valid.
+     */
+    public function getStatus(): JsonResponse
+    {
+        $apiKey = config('nova-ai-studio.openrouter_api_key');
+
+        if (empty($apiKey)) {
+            return response()->json([
+                'success' => true,
+                'status'  => 'missing',
+                'message' => 'OPENROUTER_API_KEY is not configured. Add it to your .env file.',
+            ]);
+        }
+
+        try {
+            $response = Http::withToken($apiKey)
+                ->timeout(10)
+                ->get('https://openrouter.ai/api/v1/credits');
+
+            if (! $response->successful()) {
+                return response()->json([
+                    'success' => true,
+                    'status'  => 'invalid',
+                    'message' => 'OPENROUTER_API_KEY is invalid or the API returned an error (HTTP '.$response->status().').',
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'status'  => 'ok',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => true,
+                'status'  => 'error',
+                'message' => 'Could not connect to OpenRouter API: '.$e->getMessage(),
+            ]);
+        }
+    }
+
     /**
      * Fetch filtered text models from OpenRouter API.
      */
@@ -118,16 +160,16 @@ class AiStudioController
             'openai' => match ($family) {
                 'mini'     => str_contains($id, 'gpt-') && str_contains($id, 'mini') && ! str_contains($id, 'audio'),
                 'standard' => str_contains($id, 'gpt-') && ! str_contains($id, 'mini')
-                    && ! str_contains($id, 'nano') && ! str_contains($id, 'pro')
-                    && ! str_contains($id, 'codex') && ! str_contains($id, 'chat')
-                    && ! str_contains($id, 'preview') && ! str_contains($id, 'instruct')
-                    && ! str_contains($id, 'audio') && ! str_contains($id, 'realtime'),
+                                                        && ! str_contains($id, 'nano') && ! str_contains($id, 'pro')
+                                                        && ! str_contains($id, 'codex') && ! str_contains($id, 'chat')
+                                                        && ! str_contains($id, 'preview') && ! str_contains($id, 'instruct')
+                                                        && ! str_contains($id, 'audio') && ! str_contains($id, 'realtime'),
                 default => false,
             },
             'google' => match ($family) {
                 'flash-lite-preview' => str_contains($id, 'flash') && str_contains($id, 'lite') && str_contains($id, 'preview'),
                 'flash-preview'      => str_contains($id, 'flash') && str_contains($id, 'preview') && ! str_contains($id, 'lite'),
-                'pro-preview'        => str_contains($id, 'pro') && str_contains($id, 'preview') && ! str_contains($id, 'flash') && ! str_contains($id, 'custom') && ! str_contains($id, 'tool'),
+                'pro-preview'        => str_contains($id, 'pro')   && str_contains($id, 'preview') && ! str_contains($id, 'flash') && ! str_contains($id, 'custom') && ! str_contains($id, 'tool'),
                 default              => false,
             },
             'anthropic'  => str_contains($id, $family),
@@ -475,5 +517,61 @@ class AiStudioController
         $cost = $response->json('usage.cost');
 
         return is_numeric($cost) ? round((float) $cost, 6) : null;
+    }
+
+    /**
+     * Log an AI operation to nova_ai_studio_logs.
+     *
+     * Creates the record immediately (credit_left = null), then registers a
+     * terminating callback that fires AFTER the HTTP response is sent to the
+     * client.  That callback fetches fresh credits from OpenRouter, updates
+     * the log row, and refreshes the credits cache — adding zero latency to
+     * the user-facing request.
+     *
+     * Non-critical — all failures are silently swallowed.
+     */
+    protected function logUsage(string $actionType, string $modelLlm, ?float $cost): void
+    {
+        try {
+            $user = auth()->user();
+
+            $log = AiStudioLog::create([
+                'cost'        => $cost ?? 0.0,
+                'credit_left' => null,
+                'action_type' => $actionType,
+                'model_llm'   => $modelLlm,
+                'user_id'     => $user?->id,
+                'user_email'  => $user?->email,
+            ]);
+
+            $logId  = $log->id;
+            $apiKey = config('nova-ai-studio.openrouter_api_key');
+
+            // Run after the response is sent — no latency impact
+            app()->terminating(static function () use ($logId, $apiKey): void {
+                try {
+                    $response = Http::withToken($apiKey)
+                        ->timeout(8)
+                        ->get('https://openrouter.ai/api/v1/credits');
+
+                    if (! $response->successful()) {
+                        return;
+                    }
+
+                    $data       = $response->json('data');
+                    $creditLeft = round(($data['total_credits'] ?? 0) - ($data['total_usage'] ?? 0), 4);
+
+                    AiStudioLog::where('id', $logId)
+                        ->update(['credit_left' => $creditLeft]);
+
+                    // Also refresh the Nova credits cache so the UI badge updates fast
+                    Cache::put('nova_ai_studio_credits', $creditLeft, 60);
+                } catch (\Throwable) {
+                    // Non-critical
+                }
+            });
+        } catch (\Throwable) {
+            // Logging is non-critical — never break the main flow
+        }
     }
 }
