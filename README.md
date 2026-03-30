@@ -32,20 +32,33 @@
 
 ## Instalare
 
-### 1. Înregistrare pachet local (composer.json al aplicației)
+### 1. Instalare pachet
+
+**Via Packagist (recomandat pentru producție):**
+
+```bash
+composer require concept24/nova-ai-studio
+```
+
+**Dezvoltare locală (symlink):**
+
+Dacă vrei să editezi pachetul direct din proiect, adaugă în `composer.json` al aplicației:
 
 ```json
 "repositories": [
     {
         "type": "path",
-        "url": "./packages/concept24/nova-ai-studio"
+        "url": "./packages/concept24/nova-ai-studio",
+        "options": { "symlink": true }
     }
 ]
 ```
 
 ```bash
-composer require concept24/nova-ai-studio
+composer require concept24/nova-ai-studio:@dev
 ```
+
+> Composer va crea un symlink în `vendor/` către directorul local. Orice modificare este vizibilă instant.
 
 ### 2. Înregistrare Tool în Nova
 
