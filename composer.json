@@ -25,5 +25,8 @@
         "sort-packages": true
     },
     "minimum-stability": "dev",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "support": {
+        "source": "https://bitbucket.org/concept24/nova-ai-studio"
+    }
 }
