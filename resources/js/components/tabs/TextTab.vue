@@ -115,7 +115,6 @@
                         multiple
                         collapse-tags
                         collapse-tags-tooltip
-                        :teleported="false"
                         class="tt-translate-multiselect"
                         :placeholder="__('Selectează limbi...')"
                     >
@@ -126,7 +125,6 @@
                     <el-select
                         v-model="translateModel"
                         filterable
-                        :teleported="false"
                         class="tt-translate-model"
                         :placeholder="__('Model...')"
                     >
