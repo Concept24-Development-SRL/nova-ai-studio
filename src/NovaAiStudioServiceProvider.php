@@ -75,6 +75,7 @@ class NovaAiStudioServiceProvider extends ServiceProvider
         }
 
         Route::middleware(['nova', 'throttle:120,1', Authorize::class])
+            ->domain(config('nova.domain', null))
             ->prefix('nova-vendor/nova-ai-studio')
             ->group(__DIR__.'/../routes/api.php');
     }
