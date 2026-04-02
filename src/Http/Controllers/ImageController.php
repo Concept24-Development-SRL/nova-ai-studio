@@ -47,12 +47,17 @@ class ImageController extends AiStudioController
             ? ['image', 'text']
             : ['image'];
 
-        $sourceImage = $request->input('source_image');
-        if (! empty($sourceImage) && str_starts_with($sourceImage, 'data:image/')) {
-            $messageContent = [
-                ['type' => 'image_url', 'image_url' => ['url' => $sourceImage]],
-                ['type' => 'text',      'text'      => $prompt],
-            ];
+        $sourceImages = array_filter(
+            array_slice((array) $request->input('source_images', []), 0, 3),
+            fn ($img) => is_string($img) && str_starts_with($img, 'data:image/')
+        );
+
+        if (! empty($sourceImages)) {
+            $messageContent = [];
+            foreach ($sourceImages as $img) {
+                $messageContent[] = ['type' => 'image_url', 'image_url' => ['url' => $img]];
+            }
+            $messageContent[] = ['type' => 'text', 'text' => $prompt];
         } else {
             $messageContent = $prompt;
         }

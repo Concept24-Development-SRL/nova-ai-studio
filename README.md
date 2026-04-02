@@ -221,6 +221,7 @@ Fișier: `config/nova-ai-studio.php`
 ### Tab Imagini
 
 - Generare din prompt cu selector aspect ratio și rezoluție
+- **Multi-image source upload** — până la **3 imagini sursă** pentru generare image-to-image (modele multimodale); grid preview cu ștergere per imagine, suport drag & drop
 - Descărcare directă a imaginilor generate
 - Vizualizare galerie cu istoricul generărilor din sesiune
 

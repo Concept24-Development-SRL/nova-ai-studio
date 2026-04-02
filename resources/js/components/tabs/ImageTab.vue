@@ -25,25 +25,28 @@
                 </div>
             </div>
 
-            <!-- Source image -->
+            <!-- Source images (max 3) -->
             <div class="it-field">
-                <label class="it-label">{{ __('Imagine sursă') }} <span class="it-optional">({{ __('opțional — pentru image-to-image') }})</span></label>
+                <label class="it-label">{{ __('Imagini sursă') }} <span class="it-optional">({{ __('opțional — pentru image-to-image') }})</span>
+                    <span v-if="sourceImages.length > 0" class="it-optional"> ({{ sourceImages.length }}/3)</span>
+                </label>
+                <div v-if="sourceImages.length > 0" class="it-source-grid">
+                    <div v-for="(img, idx) in sourceImages" :key="idx" class="it-source-thumb">
+                        <img :src="img" />
+                        <button type="button" class="it-source-remove" @click="removeSourceImage(idx)">×</button>
+                    </div>
+                </div>
                 <div
+                    v-if="sourceImages.length < 3"
                     class="it-dropzone"
-                    :class="{ 'it-dropzone--over': dragOver, 'it-dropzone--filled': sourcePreview }"
-                    @dragover.prevent="dragOver = true"
-                    @dragleave="dragOver = false"
+                    @dragover.prevent
                     @drop.prevent="onDrop"
                     @click="$refs.fileInput.click()"
                 >
-                    <img v-if="sourcePreview" :src="sourcePreview" class="it-preview-img" />
-                    <template v-else>
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                        <span>{{ __('Trage imaginea sau click pentru upload') }}</span>
-                    </template>
-                    <button v-if="sourcePreview" class="it-clear-img" @click.stop="clearSource">×</button>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span>{{ __('Trage imaginea sau click pentru upload') }}</span>
                 </div>
-                <input ref="fileInput" type="file" accept="image/*" style="display:none" @change="onFileChange" />
+                <input ref="fileInput" type="file" accept="image/*" multiple style="display:none" @change="onFileChange" />
             </div>
 
             <!-- Prompt -->
@@ -143,9 +146,7 @@ export default {
             aspectRatio: '1:1',
             imageSize: '1K',
             prompt: '',
-            sourceImage: null,
-            sourcePreview: null,
-            dragOver: false,
+            sourceImages: [],
             loading: false,
             generatedImages: [],
             error: '',
@@ -172,29 +173,32 @@ export default {
 
     methods: {
         onDrop(e) {
-            this.dragOver = false
-            const file = e.dataTransfer.files[0]
-            if (file && file.type.startsWith('image/')) { this.readFile(file) }
+            const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'))
+            files.forEach(file => {
+                if (this.sourceImages.length < 3) { this.readFile(file) }
+            })
         },
 
         onFileChange(e) {
-            const file = e.target.files[0]
-            if (file) { this.readFile(file) }
+            const files = Array.from(e.target.files)
+            files.forEach(file => {
+                if (this.sourceImages.length < 3) { this.readFile(file) }
+            })
+            e.target.value = ''
         },
 
         readFile(file) {
             const reader = new FileReader()
             reader.onload = (e) => {
-                this.sourceImage   = e.target.result
-                this.sourcePreview = e.target.result
+                if (this.sourceImages.length < 3) {
+                    this.sourceImages.push(e.target.result)
+                }
             }
             reader.readAsDataURL(file)
         },
 
-        clearSource() {
-            this.sourceImage   = null
-            this.sourcePreview = null
-            this.$refs.fileInput.value = ''
+        removeSourceImage(index) {
+            this.sourceImages.splice(index, 1)
         },
 
         async generate() {
@@ -208,7 +212,7 @@ export default {
                     prompt:       this.prompt,
                     aspect_ratio: this.aspectRatio || null,
                     image_size:   this.imageSize   || null,
-                    source_image: this.sourceImage || null,
+                    source_images: this.sourceImages.length > 0 ? this.sourceImages : null,
                 })
 
                 if (res.data.success) {
@@ -266,11 +270,14 @@ export default {
 .it-hint { font-size: 0.72rem; color: var(--ai-text-faint); }
 .it-select { width: 100%; }
 
+.it-source-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.it-source-thumb { position: relative; border: 1px solid var(--ai-border); border-radius: 6px; overflow: hidden; aspect-ratio: 1; }
+.it-source-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.it-source-remove { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(239, 68, 68, 0.9); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s; }
+.it-source-thumb:hover .it-source-remove { opacity: 1; }
+
 .it-dropzone { border: 2px dashed var(--ai-border); border-radius: var(--ai-radius); padding: 1.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer; color: var(--ai-text-muted); font-size: 0.82rem; min-height: 80px; transition: border-color .15s, background .15s; position: relative; text-align: center; }
-.it-dropzone:hover, .it-dropzone--over { border-color: var(--ai-accent); background: var(--ai-accent-light); }
-.it-dropzone--filled { padding: 0.5rem; }
-.it-preview-img { max-height: 120px; max-width: 100%; border-radius: var(--ai-radius-sm); object-fit: contain; }
-.it-clear-img { position: absolute; top: 0.4rem; right: 0.4rem; width: 22px; height: 22px; background: rgba(0,0,0,.6); color: white; border: none; border-radius: 50%; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.it-dropzone:hover { border-color: var(--ai-accent); background: var(--ai-accent-light); }
 
 .it-textarea { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--ai-border); border-radius: var(--ai-radius-sm); background: var(--ai-bg-soft); color: var(--ai-text); font-size: 0.87rem; resize: vertical; transition: border-color .15s; font-family: inherit; box-sizing: border-box; }
 .it-textarea:focus { outline: none; border-color: var(--ai-accent); }
