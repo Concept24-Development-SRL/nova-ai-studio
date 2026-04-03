@@ -110,7 +110,7 @@ return [
                 'supports_audio'       => true,
             ],
         ],
-        'timeout' => 10,
+        'timeout' => 120,
     ],
 
     /*
