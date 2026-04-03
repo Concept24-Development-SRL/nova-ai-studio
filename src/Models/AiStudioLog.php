@@ -17,6 +17,8 @@ class AiStudioLog extends Model
 
     const ACTION_VISION_ANALYSIS  = 'vision_analysis';
 
+    const ACTION_VIDEO_GENERATION = 'video_generation';
+
     protected $table = 'nova_ai_studio_logs';
 
     protected $fillable = [

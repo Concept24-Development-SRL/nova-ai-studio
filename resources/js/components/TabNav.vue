@@ -9,6 +9,7 @@
         >
             <span class="tn-icon" v-html="tab.icon" />
             <span class="tn-label">{{ tab.label }}</span>
+            <span v-if="tab.badge" class="tn-badge">{{ tab.badge }}</span>
         </button>
     </div>
 </template>
@@ -43,6 +44,12 @@ export default {
                     id: 'vision',
                     label: this.__('Analiză imagine'),
                     icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+                },
+                {
+                    id: 'video',
+                    label: this.__('Video'),
+                    icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>',
+                    badge: 'experimental',
                 },
                 {
                     id: 'prompts',
@@ -101,5 +108,17 @@ export default {
 
 .tn-label {
     white-space: nowrap;
+}
+
+.tn-badge {
+    font-size: 0.58rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.08rem 0.3rem;
+    border-radius: 3px;
+    background: #f59e0b;
+    color: white;
+    line-height: 1.2;
 }
 </style>

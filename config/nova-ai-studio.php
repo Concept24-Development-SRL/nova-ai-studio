@@ -83,6 +83,42 @@ return [
     |--------------------------------------------------------------------------
     */
 
+    /*
+    |--------------------------------------------------------------------------
+    | Video Generation (experimental — OpenRouter Alpha API)
+    |--------------------------------------------------------------------------
+    */
+
+    'video_generation' => [
+        'models' => [
+            [
+                'id'                   => 'google/veo-3.1',
+                'name'                 => 'Google: Veo 3.1',
+                'durations'            => [4, 6, 8],
+                'resolutions'          => ['720p', '1080p', '4K'],
+                'aspect_ratios'        => ['16:9', '9:16'],
+                'max_input_references' => 2,
+                'supports_audio'       => true,
+            ],
+            [
+                'id'                   => 'bytedance/seedance-1-5-pro',
+                'name'                 => 'ByteDance: Seedance 1.5 Pro',
+                'durations'            => [4, 5, 6, 7, 8, 9, 10, 11, 12],
+                'resolutions'          => ['480p', '720p', '1080p'],
+                'aspect_ratios'        => ['16:9', '9:16', '4:3', '3:4', '1:1', '21:9'],
+                'max_input_references' => 2,
+                'supports_audio'       => true,
+            ],
+        ],
+        'timeout' => 10,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Image Generation
+    |--------------------------------------------------------------------------
+    */
+
     'image_generation' => [
         'providers'          => ['google', 'openai'],
         'openai_id_contains' => 'gpt',

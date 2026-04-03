@@ -52,6 +52,11 @@
                         :loading-models="loadingModels"
                         @cost="addCost"
                     />
+                    <VideoTab
+                        v-if="activeTab === 'video'"
+                        :models="videoModels"
+                        @cost="addCost"
+                    />
                     <PromptsTab v-if="activeTab === 'prompts'" />
                 </div>
             </template>
@@ -66,10 +71,11 @@ import TextTab from '../components/tabs/TextTab.vue'
 import ImageTab from '../components/tabs/ImageTab.vue'
 import VisionTab from '../components/tabs/VisionTab.vue'
 import ChatTab from '../components/tabs/ChatTab.vue'
+import VideoTab from '../components/tabs/VideoTab.vue'
 import PromptsTab from '../components/tabs/PromptsTab.vue'
 
 export default {
-    components: { CreditsBar, TabNav, TextTab, ImageTab, VisionTab, ChatTab, PromptsTab },
+    components: { CreditsBar, TabNav, TextTab, ImageTab, VisionTab, ChatTab, VideoTab, PromptsTab },
 
     data() {
         return {
@@ -84,6 +90,7 @@ export default {
             textModels: [],
             imageModels: [],
             visionModels: [],
+            videoModels: [],
             aspectRatios: [],
             imageSizes: [],
         }
@@ -122,10 +129,11 @@ export default {
         async fetchModels() {
             this.loadingModels = true
             try {
-                const [text, image, vision] = await Promise.all([
+                const [text, image, vision, video] = await Promise.all([
                     Nova.request().get('/nova-vendor/nova-ai-studio/models'),
                     Nova.request().get('/nova-vendor/nova-ai-studio/image-models'),
                     Nova.request().get('/nova-vendor/nova-ai-studio/vision-models'),
+                    Nova.request().get('/nova-vendor/nova-ai-studio/video-models'),
                 ])
 
                 if (text.data.success) {
@@ -144,6 +152,9 @@ export default {
                         label: this.providerLabel(provider),
                         options,
                     }))
+                }
+                if (video.data.success) {
+                    this.videoModels = video.data.models || []
                 }
             } catch (e) {
                 console.error('AI Studio: failed to load models', e)

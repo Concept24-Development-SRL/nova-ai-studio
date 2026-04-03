@@ -7,6 +7,7 @@ use Concept24\NovaAiStudio\Http\Controllers\ImageController;
 use Concept24\NovaAiStudio\Http\Controllers\LogController;
 use Concept24\NovaAiStudio\Http\Controllers\PromptController;
 use Concept24\NovaAiStudio\Http\Controllers\TextController;
+use Concept24\NovaAiStudio\Http\Controllers\VideoController;
 use Concept24\NovaAiStudio\Http\Controllers\VisionController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,7 @@ Route::get('/models', [AiStudioController::class, 'getModels']);
 Route::get('/image-models', [AiStudioController::class, 'getImageModels']);
 Route::get('/vision-models', [AiStudioController::class, 'getVisionModels']);
 Route::get('/credits', [AiStudioController::class, 'getCredits']);
+Route::get('/video-models', [AiStudioController::class, 'getVideoModels']);
 
 // Text generation & translation
 Route::post('/text/generate',   [TextController::class, 'generate']);
@@ -28,6 +30,12 @@ Route::post('/image/generate', [ImageController::class, 'generate']);
 
 // Vision / image analysis
 Route::post('/vision/analyze', [VisionController::class, 'analyze']);
+
+// Video generation (experimental — OpenRouter Alpha)
+Route::get('/video/jobs',              [VideoController::class, 'index']);
+Route::post('/video/generate',         [VideoController::class, 'generate']);
+Route::get('/video/status/{jobId}',    [VideoController::class, 'status']);
+Route::get('/video/download/{jobId}',  [VideoController::class, 'download']);
 
 // Chat
 Route::post('/chat/send',   [ChatController::class, 'send']);

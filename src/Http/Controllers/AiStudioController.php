@@ -373,6 +373,19 @@ class AiStudioController
     }
 
     /**
+     * Return video generation models from config (hardcoded, no API call).
+     */
+    public function getVideoModels(): JsonResponse
+    {
+        $models = config('nova-ai-studio.video_generation.models', []);
+
+        return response()->json([
+            'success' => true,
+            'models'  => $models,
+        ]);
+    }
+
+    /**
      * Fetch image generation models from OpenRouter.
      */
     public function getImageModels(): JsonResponse

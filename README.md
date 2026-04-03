@@ -101,6 +101,7 @@ Creează tabelele:
 - `nova_ai_studio_conversations` — persistență conversații chat
 - `nova_ai_studio_messages` — mesaje chat
 - `nova_ai_studio_prompts` — prompt-uri salvate (cu câmpuri `for_chat`, `for_text`, `for_vision`)
+- `nova_ai_studio_video_jobs` — job-uri generare video (status, cost, URL temporar)
 
 ### 5. Rulare seeder (opțional — 35 prompt-uri pre-configurate)
 
@@ -184,11 +185,39 @@ Fișier: `config/nova-ai-studio.php`
 ],
 ```
 
+### Generare Video (experimental)
+
+```php
+'video_generation' => [
+    'models' => [
+        [
+            'id'                   => 'google/veo-3.1',
+            'name'                 => 'Google: Veo 3.1',
+            'durations'            => [4, 6, 8],
+            'resolutions'          => ['720p', '1080p', '4K'],
+            'aspect_ratios'        => ['16:9', '9:16'],
+            'max_input_references' => 1,
+            'supports_audio'       => true,
+        ],
+        [
+            'id'                   => 'bytedance/seedance-1-5-pro',
+            'name'                 => 'ByteDance: Seedance 1.5 Pro',
+            'durations'            => [4, 5, 6, 7, 8, 9, 10, 11, 12],
+            'resolutions'          => ['480p', '720p', '1080p'],
+            'aspect_ratios'        => ['16:9', '9:16', '4:3', '3:4', '1:1', '21:9'],
+            'max_input_references' => 2,
+            'supports_audio'       => true,
+        ],
+    ],
+    'timeout' => 30,
+],
+```
+
 ---
 
 ## Funcționalități
 
-### 5 Tab-uri
+### 6 Tab-uri
 
 | Tab | Descriere |
 |---|---|
@@ -196,6 +225,7 @@ Fișier: `config/nova-ai-studio.php`
 | **Text** | Generare text cu selector model, stil, prompt template și traducere multi-limbă |
 | **Imagini** | Generare imagini cu aspect ratio și rezoluție configurabile |
 | **Analiză imagine** | Upload + analiză vizuală cu prompt template |
+| **Video** *(experimental)* | Generare video AI — async job cu polling, video player, download, paginație |
 | **Prompt-uri** | CRUD complet pentru gestionarea prompt-urilor salvate |
 
 ### Tab Chat
@@ -224,6 +254,20 @@ Fișier: `config/nova-ai-studio.php`
 - **Multi-image source upload** — până la **3 imagini sursă** pentru generare image-to-image (modele multimodale); grid preview cu ștergere per imagine, suport drag & drop
 - Descărcare directă a imaginilor generate
 - Vizualizare galerie cu istoricul generărilor din sesiune
+
+### Tab Video (experimental)
+
+- **Generare video AI** prin OpenRouter Alpha Video API (`POST /api/alpha/videos`)
+- **Modele suportate**: Google Veo 3.1, ByteDance Seedance 1.5 Pro (hardcodate în config)
+- Parametri per model: durată, rezoluție, aspect ratio, generare audio
+- **Image-to-video** — upload imagine referință (1–2 imagini, depinde de model)
+- **Async workflow**: submit job → polling la 10s → video ready
+- **Persistență DB** — job-urile supraviețuiesc refresh-ului paginii
+- **Buton refresh manual** per job pentru verificare status instant
+- **Collapse/expand** pe fiecare job card — click afișează prompt complet + video player + download
+- **Paginație** — 5 job-uri per pagină
+- Video player inline cu download proxy (API key nu e expus)
+- Cost tracking și logging (`ACTION_VIDEO_GENERATION`)
 
 ### Tab Analiză Vizuală (Vision)
 
@@ -304,12 +348,17 @@ Toate rutele sunt protejate de middleware-ul Nova (`nova`, `throttle:120,1`, `Au
 | `GET` | `/image-models` | Modele generare imagini |
 | `GET` | `/vision-models` | Modele vision |
 | `GET` | `/credits` | Credit rămas OpenRouter |
+| `GET` | `/video-models` | Modele video (din config) |
 | `POST` | `/text/generate` | Generare text |
 | `POST` | `/text/translate` | Traducere text |
 | `POST` | `/image/generate` | Generare imagine |
 | `POST` | `/vision/analyze` | Analiză imagine |
 | `POST` | `/chat/send` | Chat (non-streaming) |
 | `POST` | `/chat/stream` | Chat streaming SSE |
+| `GET` | `/video/jobs` | Lista job-uri video (user curent) |
+| `POST` | `/video/generate` | Submit generare video |
+| `GET` | `/video/status/{jobId}` | Poll status job video |
+| `GET` | `/video/download/{jobId}` | Download video (proxy) |
 | `GET` | `/conversations` | Lista conversații |
 | `POST` | `/conversations` | Creare conversație |
 | `GET` | `/conversations/{id}` | Detalii conversație |
@@ -342,7 +391,7 @@ Fiecare operație AI este înregistrată automat în tabela `nova_ai_studio_logs
 |---|---|---|
 | `cost` | `decimal(12,8)` | Cost USD al operației |
 | `credit_left` | `decimal(12,4)` | Credit rămas (actualizat async) |
-| `action_type` | `varchar(50)` | `text_generation`, `text_translation`, `chat`, `image_generation`, `vision_analysis` |
+| `action_type` | `varchar(50)` | `text_generation`, `text_translation`, `chat`, `image_generation`, `vision_analysis`, `video_generation` |
 | `model_llm` | `varchar(200)` | ID-ul modelului OpenRouter |
 | `user_id` | `bigint` | ID utilizator |
 | `user_email` | `varchar(255)` | Email utilizator (snapshot) |
@@ -386,12 +435,13 @@ resources/
 │   │   └── AiStudio.vue        # Pagina principală (5 tabs + API key check)
 │   ├── components/
 │   │   ├── CreditsBar.vue
-│   │   ├── TabNav.vue          # Chat, Text, Imagini, Analiză imagine, Prompt-uri
+│   │   ├── TabNav.vue          # Chat, Text, Imagini, Analiză imagine, Video, Prompt-uri
 │   │   ├── tabs/
 │   │   │   ├── ChatTab.vue
 │   │   │   ├── TextTab.vue
 │   │   │   ├── ImageTab.vue
 │   │   │   ├── VisionTab.vue
+│   │   │   ├── VideoTab.vue    # Generare video (experimental)
 │   │   │   └── PromptsTab.vue  # CRUD prompt-uri
 │   │   ├── chat/
 │   │   │   ├── ChatMessage.vue
