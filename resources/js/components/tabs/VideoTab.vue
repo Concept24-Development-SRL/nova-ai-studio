@@ -99,6 +99,10 @@
                     {{ __('Video-uri generate') }}
                     <span class="vt-gallery-count">{{ jobs.length }}</span>
                 </span>
+                <button class="vt-delete-all-btn" @click="deleteAllJobs">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    {{ __('Șterge toate') }}
+                </button>
             </div>
 
             <div class="vt-jobs">
@@ -124,6 +128,14 @@
                         <div class="vt-job-header-right">
                             <span v-if="job.cost" class="vt-job-cost">${{ job.cost.toFixed(4) }}</span>
                             <span class="vt-job-time-inline">{{ formatTime(job.created_at) }}</span>
+                            <!-- Delete -->
+                            <button
+                                class="vt-delete-btn"
+                                :title="__('Șterge job')"
+                                @click.stop="deleteJob(job)"
+                            >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                            </button>
                             <!-- Chevron -->
                             <svg class="vt-chevron" :class="{ 'vt-chevron--open': expandedJobs[job.id] }" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                         </div>
@@ -442,6 +454,41 @@ export default {
             this.inputReferences.splice(index, 1)
         },
 
+        // ─── Delete Job ───
+
+        async deleteAllJobs() {
+            if (!confirm(this.__('Sigur vrei să ștergi toate video-urile?'))) { return }
+
+            try {
+                const res = await Nova.request().delete('/nova-vendor/nova-ai-studio/video/jobs')
+                if (res.data.success) {
+                    this.clearAllPolling()
+                    this.jobs = []
+                    this.currentPage = 1
+                }
+            } catch (e) {
+                console.error('AI Studio: failed to delete all video jobs', e)
+            }
+        },
+
+        async deleteJob(job) {
+            if (!confirm(this.__('Sigur vrei să ștergi acest video?'))) { return }
+
+            try {
+                const res = await Nova.request().delete(`/nova-vendor/nova-ai-studio/video/jobs/${job.openrouter_job_id}`)
+                if (res.data.success) {
+                    this.stopPolling(job.openrouter_job_id)
+                    this.jobs = this.jobs.filter(j => j.id !== job.id)
+                    // Adjust page if needed
+                    if (this.currentPage > this.totalPages && this.totalPages > 0) {
+                        this.currentPage = this.totalPages
+                    }
+                }
+            } catch (e) {
+                console.error('AI Studio: failed to delete video job', e)
+            }
+        },
+
         // ─── Collapse ───
 
         toggleExpand(job) {
@@ -542,6 +589,23 @@ export default {
 .vt-gallery-title { font-size: 0.78rem; font-weight: 600; color: var(--ai-text-muted); text-transform: uppercase; letter-spacing: 0.04em; display: flex; align-items: center; gap: 0.5rem; }
 .vt-gallery-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; background: var(--ai-accent); color: white; border-radius: 10px; font-size: 0.72rem; font-weight: 700; padding: 0 5px; }
 
+.vt-delete-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border: 1px solid var(--ai-border);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--ai-text-muted);
+    font-size: 0.7rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color .15s, background .15s, border-color .15s;
+}
+.vt-delete-all-btn:hover { color: #ef4444; border-color: #ef4444; background: #fee2e2; }
+.dark .vt-delete-all-btn:hover { color: #fca5a5; border-color: #7f1d1d; background: #450a0a; }
+
 .vt-jobs { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.875rem; }
 
 /* ─── Job Card ─── */
@@ -622,6 +686,24 @@ export default {
 }
 .vt-job-cost { font-size: 0.72rem; color: var(--ai-accent); font-weight: 600; white-space: nowrap; }
 .vt-job-time-inline { font-size: 0.68rem; color: var(--ai-text-faint); white-space: nowrap; }
+
+.vt-delete-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ai-text-faint);
+    cursor: pointer;
+    opacity: 0.5;
+    transition: color .15s, background .15s, opacity .15s;
+    flex-shrink: 0;
+}
+.vt-delete-btn:hover { opacity: 1; color: #ef4444; background: #fee2e2; }
+.dark .vt-delete-btn:hover { color: #fca5a5; background: #450a0a; }
 
 .vt-chevron {
     color: var(--ai-text-muted);

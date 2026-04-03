@@ -36,6 +36,8 @@ Route::get('/video/jobs',              [VideoController::class, 'index']);
 Route::post('/video/generate',         [VideoController::class, 'generate']);
 Route::get('/video/status/{jobId}',    [VideoController::class, 'status']);
 Route::get('/video/download/{jobId}',  [VideoController::class, 'download']);
+Route::delete('/video/jobs/{jobId}',   [VideoController::class, 'destroy']);
+Route::delete('/video/jobs',           [VideoController::class, 'destroyAll']);
 
 // Chat
 Route::post('/chat/send',   [ChatController::class, 'send']);

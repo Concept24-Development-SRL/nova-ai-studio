@@ -269,6 +269,39 @@ class VideoController extends AiStudioController
     }
 
     /**
+     * Delete a video job belonging to the current user.
+     */
+    public function destroy(string $jobId): JsonResponse
+    {
+        $user = auth()->user();
+
+        $videoJob = VideoJob::query()
+            ->forUser($user->id)
+            ->where('openrouter_job_id', $jobId)
+            ->first();
+
+        if (! $videoJob) {
+            return response()->json(['success' => false, 'message' => 'Job not found'], 404);
+        }
+
+        $videoJob->delete();
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Delete all video jobs belonging to the current user.
+     */
+    public function destroyAll(): JsonResponse
+    {
+        $user = auth()->user();
+
+        VideoJob::query()->forUser($user->id)->delete();
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
      * Update the most recent video generation log entry with the final cost.
      */
     private function updateVideoLogCost(string $model, float $cost): void
