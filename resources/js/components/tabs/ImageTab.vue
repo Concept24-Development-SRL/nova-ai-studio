@@ -77,7 +77,7 @@
 
         <!-- Generated images gallery -->
         <transition name="ai-fade">
-            <div v-if="generatedImages.length > 0" class="it-gallery">
+            <div v-if="generatedImages.length > 0" ref="gallery" class="it-gallery">
                 <div class="it-gallery-header">
                     <span class="it-gallery-title">
                         {{ __('Imagini generate') }}
@@ -115,8 +115,54 @@
                         </div>
 
                         <div class="it-card-meta">
-                            <span class="it-card-time">{{ formatTime(img.timestamp) }}</span>
-                            <span class="it-card-prompt" :title="img.prompt">{{ img.prompt }}</span>
+                            <div class="it-card-meta-row">
+                                <span class="it-card-time">{{ formatTime(img.timestamp) }}</span>
+                                <button
+                                    v-if="img.prompt"
+                                    type="button"
+                                    class="it-card-prompt-btn"
+                                    :class="{ 'is-active': activePromptId === img.id }"
+                                    :title="__('Arată prompt')"
+                                    @click.stop="togglePromptPopover(img.id)"
+                                >
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                                </button>
+                            </div>
+                            <div class="it-card-meta-row it-card-meta-row--model">
+                                <span class="it-card-model" :title="img.model">{{ shortModel(img.modelName || img.model) }}</span>
+                                <span v-if="img.cost != null" class="it-card-cost">{{ formatCost(img.cost) }}</span>
+                            </div>
+
+                            <!-- Prompt popover -->
+                            <transition name="ai-fade">
+                                <div
+                                    v-if="activePromptId === img.id"
+                                    class="it-prompt-popover"
+                                    @click.stop
+                                >
+                                    <div class="it-prompt-popover-header">
+                                        <span class="it-prompt-popover-title">{{ __('Prompt') }}</span>
+                                        <button
+                                            type="button"
+                                            class="it-prompt-popover-copy"
+                                            :title="__('Copiază')"
+                                            @click="copyPrompt(img.prompt)"
+                                        >
+                                            <svg v-if="copiedPromptId !== img.id" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                            <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="it-prompt-popover-close"
+                                            :title="__('Închide')"
+                                            @click="activePromptId = null"
+                                        >
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                        </button>
+                                    </div>
+                                    <div class="it-prompt-popover-body">{{ img.prompt }}</div>
+                                </div>
+                            </transition>
                         </div>
                     </div>
                 </div>
@@ -150,6 +196,8 @@ export default {
             loading: false,
             generatedImages: [],
             error: '',
+            activePromptId: null,
+            copiedPromptId: null,
         }
     },
 
@@ -216,14 +264,23 @@ export default {
                 })
 
                 if (res.data.success) {
+                    const wasEmpty = this.generatedImages.length === 0
                     // Prepend to gallery — newest first
                     this.generatedImages.unshift({
                         id:        Date.now(),
                         url:       res.data.image_url,
                         prompt:    this.prompt,
+                        model:     this.model,
+                        modelName: this.currentModelName(),
+                        cost:      res.data.cost ?? null,
                         timestamp: new Date(),
                     })
                     if (res.data.cost) { this.$emit('cost', res.data.cost) }
+                    this.$nextTick(() => {
+                        if (wasEmpty && this.$refs.gallery) {
+                            this.$refs.gallery.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                        }
+                    })
                 } else {
                     this.error = res.data.message || this.__('Eroare la generare.')
                 }
@@ -255,12 +312,76 @@ export default {
             if (!date) { return '' }
             return new Date(date).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
         },
+
+        currentModelName() {
+            const m = this.models.find(x => x.id === this.model)
+            return m?.name || this.model
+        },
+
+        shortModel(label) {
+            if (!label) { return '' }
+            // Strip provider prefix (up to first "/") and common suffixes
+            const noPrefix = label.includes('/') ? label.split('/').pop() : label
+            return noPrefix.replace(/-image-preview$/i, '').replace(/-preview$/i, '')
+        },
+
+        formatCost(cost) {
+            const n = parseFloat(cost)
+            if (!isFinite(n) || n <= 0) { return '' }
+            if (n < 0.0001) { return '<$0.0001' }
+            return '$' + n.toFixed(4)
+        },
+
+        togglePromptPopover(id) {
+            this.activePromptId = this.activePromptId === id ? null : id
+        },
+
+        copyPrompt(text) {
+            if (!text) { return }
+            const done = () => {
+                this.copiedPromptId = this.activePromptId
+                setTimeout(() => { this.copiedPromptId = null }, 1500)
+            }
+            if (navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(text).then(done).catch(() => {})
+            } else {
+                const ta = document.createElement('textarea')
+                ta.value = text
+                document.body.appendChild(ta)
+                ta.select()
+                try { document.execCommand('copy'); done() } catch (e) {}
+                document.body.removeChild(ta)
+            }
+        },
+
+        onDocumentClick() {
+            if (this.activePromptId !== null) { this.activePromptId = null }
+        },
+
+        onDocumentKeydown(e) {
+            if (e.key === 'Escape' && this.activePromptId !== null) { this.activePromptId = null }
+        },
+    },
+
+    mounted() {
+        document.addEventListener('click', this.onDocumentClick)
+        document.addEventListener('keydown', this.onDocumentKeydown)
+    },
+
+    beforeUnmount() {
+        document.removeEventListener('click', this.onDocumentClick)
+        document.removeEventListener('keydown', this.onDocumentKeydown)
     },
 }
 </script>
 
 <style scoped>
-.image-tab { flex: 1; min-height: 0; overflow-y: auto; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
+.image-tab { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; scrollbar-width: thin; padding: 1.25rem; }
+.image-tab > * + * { margin-top: 1rem; }
+.image-tab::-webkit-scrollbar { width: 10px; }
+.image-tab::-webkit-scrollbar-track { background: transparent; }
+.image-tab::-webkit-scrollbar-thumb { background: var(--ai-border); border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+.image-tab::-webkit-scrollbar-thumb:hover { background-color: var(--ai-text-faint); background-clip: padding-box; }
 .it-form { display: flex; flex-direction: column; gap: 0.875rem; }
 .it-row { display: grid; gap: 0.75rem; }
 .it-row--2 { grid-template-columns: 1fr 1fr; }
@@ -270,8 +391,8 @@ export default {
 .it-hint { font-size: 0.72rem; color: var(--ai-text-faint); }
 .it-select { width: 100%; }
 
-.it-source-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
-.it-source-thumb { position: relative; border: 1px solid var(--ai-border); border-radius: 6px; overflow: hidden; aspect-ratio: 1; }
+.it-source-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 250px)); gap: 8px; margin-bottom: 8px; }
+.it-source-thumb { position: relative; border: 1px solid var(--ai-border); border-radius: 6px; overflow: hidden; aspect-ratio: 1; max-width: 250px; }
 .it-source-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .it-source-remove { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(239, 68, 68, 0.9); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s; }
 .it-source-thumb:hover .it-source-remove { opacity: 1; }
@@ -319,9 +440,20 @@ export default {
 .it-badge-new { position: absolute; top: 0.4rem; left: 0.4rem; background: var(--ai-accent); color: white; font-size: 0.65rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
 .it-badge-index { position: absolute; bottom: 0.4rem; right: 0.4rem; background: rgba(0,0,0,.55); color: white; font-size: 0.7rem; font-weight: 600; padding: 0.15rem 0.4rem; border-radius: 4px; }
 
-.it-card-meta { padding: 0.5rem 0.625rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.it-card-meta { position: relative; padding: 0.5rem 0.625rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.it-card-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
 .it-card-time { font-size: 0.7rem; color: var(--ai-text-faint); }
-.it-card-prompt { font-size: 0.75rem; color: var(--ai-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.it-card-prompt-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: none; background: transparent; color: var(--ai-text-faint); border-radius: 4px; cursor: pointer; transition: color .15s, background .15s; }
+.it-card-prompt-btn:hover, .it-card-prompt-btn.is-active { color: var(--ai-accent); background: var(--ai-accent-light); }
+.it-card-model { font-size: 0.72rem; color: var(--ai-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.it-card-cost { font-size: 0.72rem; font-weight: 600; color: var(--ai-text); white-space: nowrap; flex-shrink: 0; }
+
+.it-prompt-popover { position: absolute; left: 0.5rem; right: 0.5rem; bottom: calc(100% + 0.35rem); z-index: 10; background: var(--ai-bg); border: 1px solid var(--ai-border); border-radius: var(--ai-radius-sm); box-shadow: var(--ai-shadow-md, 0 4px 12px rgba(0,0,0,.15)); overflow: hidden; }
+.it-prompt-popover-header { display: flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.5rem; background: var(--ai-bg-soft); border-bottom: 1px solid var(--ai-border); }
+.it-prompt-popover-title { flex: 1; font-size: 0.7rem; font-weight: 600; color: var(--ai-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.it-prompt-popover-copy, .it-prompt-popover-close { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: none; background: transparent; color: var(--ai-text-muted); border-radius: 4px; cursor: pointer; transition: color .15s, background .15s; }
+.it-prompt-popover-copy:hover, .it-prompt-popover-close:hover { color: var(--ai-text); background: var(--ai-bg-muted); }
+.it-prompt-popover-body { padding: 0.5rem 0.625rem; font-size: 0.78rem; line-height: 1.4; color: var(--ai-text); white-space: pre-wrap; word-break: break-word; max-height: 180px; overflow-y: auto; }
 
 .it-error { padding: 0.6rem 0.875rem; background: #fee2e2; border: 1px solid #fca5a5; border-radius: var(--ai-radius-sm); color: #991b1b; font-size: 0.82rem; }
 .dark .it-error { background: #450a0a; border-color: #7f1d1d; color: #fca5a5; }

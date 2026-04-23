@@ -109,6 +109,24 @@ return [
                 'max_input_references' => 2,
                 'supports_audio'       => true,
             ],
+            [
+                'id'                   => 'kwaivgi/kling-video-o1',
+                'name'                 => 'Kling: Video O1',
+                'durations'            => [5, 10],
+                'resolutions'          => ['720p'],
+                'aspect_ratios'        => ['16:9', '9:16', '1:1'],
+                'max_input_references' => 2,
+                'supports_audio'       => false,
+            ],
+            [
+                'id'                   => 'alibaba/wan-2.7',
+                'name'                 => 'Alibaba: Wan 2.7',
+                'durations'            => [5, 10],
+                'resolutions'          => ['480p', '720p', '1080p'],
+                'aspect_ratios'        => ['16:9', '9:16', '1:1'],
+                'max_input_references' => 4,
+                'supports_audio'       => true,
+            ],
         ],
         'timeout' => 120,
     ],
@@ -120,9 +138,9 @@ return [
     */
 
     'image_generation' => [
-        'providers'          => ['google', 'openai'],
+        'providers'          => ['google', 'openai', 'bytedance-seed'],
         'openai_id_contains' => 'gpt',
-        'provider_priority'  => ['google' => 0, 'openai' => 1],
+        'provider_priority'  => ['google' => 0, 'openai' => 1, 'bytedance-seed' => 2],
         'aspect_ratios'      => [
             '1:1', '2:3', '3:2', '3:4', '4:2', '4:3', '4:5', '5:4',
             '9:16', '16:9', '21:9', '1:4', '4:1', '1:8', '8:1',
