@@ -8,6 +8,7 @@
                     <button class="pt-filter" :class="{ active: scopeFilter === '' }" @click="scopeFilter = ''">{{ __('Toate') }}</button>
                     <button class="pt-filter" :class="{ active: scopeFilter === 'chat' }" @click="scopeFilter = 'chat'">Chat</button>
                     <button class="pt-filter" :class="{ active: scopeFilter === 'text' }" @click="scopeFilter = 'text'">Text</button>
+                    <button class="pt-filter" :class="{ active: scopeFilter === 'image' }" @click="scopeFilter = 'image'">{{ __('Imagini') }}</button>
                     <button class="pt-filter" :class="{ active: scopeFilter === 'vision' }" @click="scopeFilter = 'vision'">{{ __('Analiză imagine') }}</button>
                 </div>
             </div>
@@ -42,6 +43,7 @@
                         <div class="pt-item-meta">
                             <span v-if="p.for_chat" class="pt-badge">Chat</span>
                             <span v-if="p.for_text" class="pt-badge">Text</span>
+                            <span v-if="p.for_image" class="pt-badge">Image</span>
                             <span v-if="p.for_vision" class="pt-badge">Vision</span>
                             <span v-if="p.is_shared" class="pt-badge pt-badge--shared">{{ __('Partajat') }}</span>
                         </div>
@@ -69,6 +71,7 @@
                             <div class="pt-checkboxes">
                                 <label class="pt-checkbox"><input v-model="form.for_chat" type="checkbox"> Chat</label>
                                 <label class="pt-checkbox"><input v-model="form.for_text" type="checkbox"> Text</label>
+                                <label class="pt-checkbox"><input v-model="form.for_image" type="checkbox"> {{ __('Imagini') }}</label>
                                 <label class="pt-checkbox"><input v-model="form.for_vision" type="checkbox"> {{ __('Analiză imagine') }}</label>
                             </div>
                         </div>
@@ -104,6 +107,7 @@
                         <div class="pt-view-meta">
                             <span v-if="selectedPrompt.for_chat" class="pt-badge">Chat</span>
                             <span v-if="selectedPrompt.for_text" class="pt-badge">Text</span>
+                            <span v-if="selectedPrompt.for_image" class="pt-badge">Image</span>
                             <span v-if="selectedPrompt.for_vision" class="pt-badge">Vision</span>
                             <span v-if="selectedPrompt.is_shared" class="pt-badge pt-badge--shared">{{ __('Partajat') }}</span>
                         </div>
@@ -147,7 +151,7 @@ export default {
             selectedId: null,
             editMode: false,
             editingId: null,
-            form: { title: '', content: '', for_chat: true, for_text: true, for_vision: false, is_shared: false },
+            form: { title: '', content: '', for_chat: true, for_text: true, for_image: false, for_vision: false, is_shared: false },
             showDeleteConfirm: false,
             deleteTargetId: null,
         }
@@ -175,6 +179,7 @@ export default {
             // Scope filter
             if (this.scopeFilter === 'chat') { list = list.filter(p => p.for_chat) }
             if (this.scopeFilter === 'text') { list = list.filter(p => p.for_text) }
+            if (this.scopeFilter === 'image') { list = list.filter(p => p.for_image) }
             if (this.scopeFilter === 'vision') { list = list.filter(p => p.for_vision) }
 
             // Search
@@ -216,7 +221,7 @@ export default {
         startCreate() {
             this.editingId = null
             this.selectedId = null
-            this.form = { title: '', content: '', for_chat: true, for_text: true, for_vision: false, is_shared: false }
+            this.form = { title: '', content: '', for_chat: true, for_text: true, for_image: false, for_vision: false, is_shared: false }
             this.editMode = true
         },
 
@@ -227,6 +232,7 @@ export default {
                 content: prompt.content,
                 for_chat: prompt.for_chat,
                 for_text: prompt.for_text,
+                for_image: prompt.for_image,
                 for_vision: prompt.for_vision,
                 is_shared: prompt.is_shared,
             }

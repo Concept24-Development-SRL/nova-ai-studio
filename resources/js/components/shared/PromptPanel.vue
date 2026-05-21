@@ -38,6 +38,7 @@
                     <div class="pp-checkboxes">
                         <label class="pp-checkbox"><input v-model="form.for_chat" type="checkbox"> Chat</label>
                         <label class="pp-checkbox"><input v-model="form.for_text" type="checkbox"> Text</label>
+                        <label class="pp-checkbox"><input v-model="form.for_image" type="checkbox"> {{ __('Imagini') }}</label>
                         <label class="pp-checkbox"><input v-model="form.for_vision" type="checkbox"> {{ __('Analiză imagine') }}</label>
                     </div>
                 </div>
@@ -68,6 +69,7 @@
                         <div class="pp-item-meta">
                             <span v-if="p.for_chat" class="pp-badge">Chat</span>
                             <span v-if="p.for_text" class="pp-badge">Text</span>
+                            <span v-if="p.for_image" class="pp-badge">Image</span>
                             <span v-if="p.for_vision" class="pp-badge">Vision</span>
                             <span v-if="p.is_shared" class="pp-badge pp-badge--shared">{{ __('Partajat') }}</span>
                         </div>
@@ -118,7 +120,7 @@ export default {
             searchQuery: '',
             editMode: false,
             editingId: null,
-            form: { title: '', content: '', for_chat: true, for_text: true, for_vision: false, is_shared: false },
+            form: { title: '', content: '', for_chat: true, for_text: true, for_image: false, for_vision: false, is_shared: false },
         }
     },
 
@@ -181,9 +183,10 @@ export default {
 
         startCreate() {
             this.editingId = null
-            const defaults = { for_chat: true, for_text: true, for_vision: false }
-            if (this.scope === 'chat') { defaults.for_text = false }
-            if (this.scope === 'text') { defaults.for_chat = false }
+            const defaults = { for_chat: true, for_text: true, for_image: false, for_vision: false }
+            if (this.scope === 'chat')   { defaults.for_text = false }
+            if (this.scope === 'text')   { defaults.for_chat = false }
+            if (this.scope === 'image')  { defaults.for_chat = false; defaults.for_text = false; defaults.for_image = true }
             if (this.scope === 'vision') { defaults.for_chat = false; defaults.for_text = false; defaults.for_vision = true }
             this.form = { title: '', content: '', ...defaults, is_shared: false }
             this.editMode = true
@@ -196,6 +199,7 @@ export default {
                 content: prompt.content,
                 for_chat: prompt.for_chat,
                 for_text: prompt.for_text,
+                for_image: prompt.for_image,
                 for_vision: prompt.for_vision,
                 is_shared: prompt.is_shared,
             }

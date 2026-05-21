@@ -146,6 +146,13 @@ return [
             '9:16', '16:9', '21:9', '1:4', '4:1', '1:8', '8:1',
         ],
         'sizes' => ['0.5K', '1K', '2K', '4K'],
+
+        'max_source_images' => [
+            'default'   => 3,
+            'per_model' => [
+                'google/gemini-3.1-flash-image-preview' => 10,
+            ],
+        ],
     ],
 
 ];

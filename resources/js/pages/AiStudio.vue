@@ -26,38 +26,50 @@
                 />
                 <TabNav :active="activeTab" @change="activeTab = $event" />
                 <div class="as-content">
-                    <TextTab
-                        v-if="activeTab === 'text'"
-                        :models="textModels"
-                        :loading-models="loadingModels"
-                        @cost="addCost"
-                    />
-                    <ImageTab
-                        v-if="activeTab === 'image'"
-                        :models="imageModels"
-                        :aspect-ratios="aspectRatios"
-                        :sizes="imageSizes"
-                        :loading-models="loadingModels"
-                        @cost="addCost"
-                    />
-                    <VisionTab
-                        v-if="activeTab === 'vision'"
-                        :models="visionModels"
-                        :loading-models="loadingModels"
-                        @cost="addCost"
-                    />
-                    <ChatTab
-                        v-if="activeTab === 'chat'"
-                        :models="chatModels"
-                        :loading-models="loadingModels"
-                        @cost="addCost"
-                    />
-                    <VideoTab
-                        v-if="activeTab === 'video'"
-                        :models="videoModels"
-                        @cost="addCost"
-                    />
-                    <PromptsTab v-if="activeTab === 'prompts'" />
+                    <KeepAlive>
+                        <TextTab
+                            v-if="activeTab === 'text'"
+                            :models="textModels"
+                            :loading-models="loadingModels"
+                            @cost="addCost"
+                        />
+                    </KeepAlive>
+                    <KeepAlive>
+                        <ImageTab
+                            v-if="activeTab === 'image'"
+                            :models="imageModels"
+                            :aspect-ratios="aspectRatios"
+                            :sizes="imageSizes"
+                            :loading-models="loadingModels"
+                            @cost="addCost"
+                        />
+                    </KeepAlive>
+                    <KeepAlive>
+                        <VisionTab
+                            v-if="activeTab === 'vision'"
+                            :models="visionModels"
+                            :loading-models="loadingModels"
+                            @cost="addCost"
+                        />
+                    </KeepAlive>
+                    <KeepAlive>
+                        <ChatTab
+                            v-if="activeTab === 'chat'"
+                            :models="chatModels"
+                            :loading-models="loadingModels"
+                            @cost="addCost"
+                        />
+                    </KeepAlive>
+                    <KeepAlive>
+                        <VideoTab
+                            v-if="activeTab === 'video'"
+                            :models="videoModels"
+                            @cost="addCost"
+                        />
+                    </KeepAlive>
+                    <KeepAlive>
+                        <PromptsTab v-if="activeTab === 'prompts'" />
+                    </KeepAlive>
                 </div>
             </template>
         </div>

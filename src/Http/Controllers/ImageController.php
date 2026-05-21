@@ -47,8 +47,12 @@ class ImageController extends AiStudioController
             ? ['image', 'text']
             : ['image'];
 
+        $defaultMax      = (int) config('nova-ai-studio.image_generation.max_source_images.default', 3);
+        $perModel        = (array) config('nova-ai-studio.image_generation.max_source_images.per_model', []);
+        $maxSourceImages = (int) ($perModel[$model] ?? $defaultMax);
+
         $sourceImages = array_filter(
-            array_slice((array) $request->input('source_images', []), 0, 3),
+            array_slice((array) $request->input('source_images', []), 0, $maxSourceImages),
             fn ($img) => is_string($img) && str_starts_with($img, 'data:image/')
         );
 
@@ -67,6 +71,18 @@ class ImageController extends AiStudioController
             'messages'   => [['role' => 'user', 'content' => $messageContent]],
             'modalities' => $modalities,
         ];
+
+        $seed = $request->input('seed');
+        if (is_numeric($seed)) {
+            $payload['seed'] = (int) $seed;
+        }
+
+        // Bump temperature so deterministic image models (e.g. Gemini Flash Image)
+        // produce different outputs when the same prompt is sent multiple times.
+        $temperature = $request->input('temperature');
+        if (is_numeric($temperature)) {
+            $payload['temperature'] = (float) $temperature;
+        }
 
         $imageConfig = array_filter([
             'aspect_ratio' => $aspectRatio ?: null,
@@ -88,11 +104,31 @@ class ImageController extends AiStudioController
                 throw new \RuntimeException($errorMessage);
             }
 
-            $imageUrl = $response->json('choices.0.message.images.0.image_url.url');
-            $cost     = $this->extractCost($response);
+            $images = collect($response->json('choices.0.message.images', []))
+                ->pluck('image_url.url')
+                ->filter(fn ($url) => is_string($url) && $url !== '')
+                ->values()
+                ->all();
 
-            if (empty($imageUrl)) {
-                throw new \RuntimeException('Modelul nu a returnat nicio imagine.');
+            $cost = $this->extractCost($response);
+
+            if (empty($images)) {
+                $textReply    = trim((string) $response->json('choices.0.message.content', ''));
+                $finishReason = (string) $response->json('choices.0.finish_reason', '');
+
+                \Log::warning('nova-ai-studio: image generation returned no images', [
+                    'model'         => $model,
+                    'finish_reason' => $finishReason,
+                    'text_reply'    => mb_substr($textReply, 0, 500),
+                    'source_count'  => count($sourceImages),
+                    'response'      => $response->json(),
+                ]);
+
+                $reason = $textReply !== ''
+                    ? $textReply
+                    : ($finishReason !== '' ? "finish_reason: {$finishReason}" : 'fără detalii');
+
+                throw new \RuntimeException('Modelul nu a returnat nicio imagine. Motiv: '.$reason);
             }
         } catch (\Exception $e) {
             return response()->json([
@@ -106,7 +142,8 @@ class ImageController extends AiStudioController
 
         return response()->json([
             'success'   => true,
-            'image_url' => $imageUrl,
+            'images'    => $images,
+            'image_url' => $images[0],
             'cost'      => $cost ?? null,
         ]);
     }

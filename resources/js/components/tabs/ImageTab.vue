@@ -9,8 +9,8 @@
                 </el-select>
             </div>
 
-            <!-- Aspect ratio + Size -->
-            <div class="it-row it-row--2">
+            <!-- Aspect ratio + Size + Variants -->
+            <div class="it-row it-row--3">
                 <div class="it-field">
                     <label class="it-label">{{ __('Aspect ratio') }}</label>
                     <el-select v-model="aspectRatio" placeholder="Auto" class="it-select" :teleported="false" clearable>
@@ -23,12 +23,18 @@
                         <el-option v-for="s in sizes" :key="s" :label="s" :value="s" />
                     </el-select>
                 </div>
+                <div class="it-field">
+                    <label class="it-label">{{ __('Variante') }}</label>
+                    <el-select v-model.number="variants" class="it-select" :teleported="false">
+                        <el-option v-for="n in 4" :key="n" :label="n" :value="n" />
+                    </el-select>
+                </div>
             </div>
 
-            <!-- Source images (max 3) -->
+            <!-- Source images (max varies per model) -->
             <div class="it-field">
                 <label class="it-label">{{ __('Imagini sursă') }} <span class="it-optional">({{ __('opțional — pentru image-to-image') }})</span>
-                    <span v-if="sourceImages.length > 0" class="it-optional"> ({{ sourceImages.length }}/3)</span>
+                    <span v-if="sourceImages.length > 0" class="it-optional"> ({{ sourceImages.length }}/{{ maxSourceImages }})</span>
                 </label>
                 <div v-if="sourceImages.length > 0" class="it-source-grid">
                     <div v-for="(img, idx) in sourceImages" :key="idx" class="it-source-thumb">
@@ -37,7 +43,7 @@
                     </div>
                 </div>
                 <div
-                    v-if="sourceImages.length < 3"
+                    v-if="sourceImages.length < maxSourceImages"
                     class="it-dropzone"
                     @dragover.prevent
                     @drop.prevent="onDrop"
@@ -47,6 +53,22 @@
                     <span>{{ __('Trage imaginea sau click pentru upload') }}</span>
                 </div>
                 <input ref="fileInput" type="file" accept="image/*" multiple style="display:none" @change="onFileChange" />
+            </div>
+
+            <!-- Prompt Template -->
+            <div class="it-field">
+                <label class="it-label">{{ __('Prompt Template') }} <span class="it-optional">({{ __('opțional') }})</span></label>
+                <el-select
+                    v-model="selectedPromptId"
+                    class="it-select"
+                    :teleported="false"
+                    clearable
+                    filterable
+                    :placeholder="__('Selectează un prompt salvat...')"
+                    @change="onPromptTemplateChange"
+                >
+                    <el-option v-for="p in savedPrompts" :key="p.id" :label="p.title" :value="p.id" />
+                </el-select>
             </div>
 
             <!-- Prompt -->
@@ -94,7 +116,7 @@
                         v-for="(img, index) in generatedImages"
                         :key="img.id"
                         class="it-card"
-                        :class="{ 'it-card--new': index === 0 }"
+                        :class="{ 'it-card--new': img.isNew }"
                     >
                         <div class="it-card-img-wrap">
                             <img :src="img.url" class="it-card-img" loading="lazy" />
@@ -110,7 +132,7 @@
                             </div>
 
                             <!-- Badges -->
-                            <span v-if="index === 0" class="it-badge-new">{{ __('NOU') }}</span>
+                            <span v-if="img.isNew" class="it-badge-new">{{ __('NOU') }}</span>
                             <span class="it-badge-index">#{{ generatedImages.length - index }}</span>
                         </div>
 
@@ -191,6 +213,7 @@ export default {
             model: '',
             aspectRatio: '1:1',
             imageSize: '1K',
+            variants: 1,
             prompt: '',
             sourceImages: [],
             loading: false,
@@ -198,12 +221,19 @@ export default {
             error: '',
             activePromptId: null,
             copiedPromptId: null,
+            savedPrompts: [],
+            selectedPromptId: null,
         }
     },
 
     computed: {
         canGenerate() {
             return this.model && this.prompt.trim()
+        },
+        maxSourceImages() {
+            const m = this.models.find(x => x.id === this.model)
+            const n = parseInt(m?.max_source_images, 10)
+            return Number.isFinite(n) && n > 0 ? n : 3
         },
     },
 
@@ -217,20 +247,39 @@ export default {
             },
             immediate: true,
         },
+        maxSourceImages(newMax) {
+            if (this.sourceImages.length > newMax) {
+                this.sourceImages = this.sourceImages.slice(0, newMax)
+            }
+        },
     },
 
     methods: {
+        async loadPrompts() {
+            try {
+                const res = await Nova.request().get('/nova-vendor/nova-ai-studio/prompts?scope=image')
+                if (res.data.success) { this.savedPrompts = res.data.prompts || [] }
+            } catch (e) {
+                console.error('Failed to load image prompts', e)
+            }
+        },
+
+        onPromptTemplateChange(id) {
+            const p = this.savedPrompts.find(x => x.id === id)
+            if (p) { this.prompt = p.content }
+        },
+
         onDrop(e) {
             const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'))
             files.forEach(file => {
-                if (this.sourceImages.length < 3) { this.readFile(file) }
+                if (this.sourceImages.length < this.maxSourceImages) { this.readFile(file) }
             })
         },
 
         onFileChange(e) {
             const files = Array.from(e.target.files)
             files.forEach(file => {
-                if (this.sourceImages.length < 3) { this.readFile(file) }
+                if (this.sourceImages.length < this.maxSourceImages) { this.readFile(file) }
             })
             e.target.value = ''
         },
@@ -238,7 +287,7 @@ export default {
         readFile(file) {
             const reader = new FileReader()
             reader.onload = (e) => {
-                if (this.sourceImages.length < 3) {
+                if (this.sourceImages.length < this.maxSourceImages) {
                     this.sourceImages.push(e.target.result)
                 }
             }
@@ -254,36 +303,106 @@ export default {
             this.loading = true
             this.error   = ''
 
+            const variantCount = Math.max(1, Math.min(4, parseInt(this.variants, 10) || 1))
+            const basePayload  = {
+                model:         this.model,
+                aspect_ratio:  this.aspectRatio || null,
+                image_size:    this.imageSize   || null,
+                source_images: this.sourceImages.length > 0 ? this.sourceImages : null,
+            }
+
+            // Deterministic image models (Gemini Flash Image) need real input variation per call,
+            // not just a different seed parameter. Append a hidden variation hint to the prompt.
+            const variationHints = [
+                '',
+                ' Vary the composition, camera angle and lighting from any previous attempt.',
+                ' Try a different camera angle, color palette and material arrangement than before.',
+                ' Offer an alternative layout with different camera perspective and mood.',
+            ]
+
+            const wasEmpty  = this.generatedImages.length === 0
+            const modelName = this.currentModelName()
+            const batchId   = Date.now()
+
             try {
-                const res = await Nova.request().post('/nova-vendor/nova-ai-studio/image/generate', {
-                    model:        this.model,
-                    prompt:       this.prompt,
-                    aspect_ratio: this.aspectRatio || null,
-                    image_size:   this.imageSize   || null,
-                    source_images: this.sourceImages.length > 0 ? this.sourceImages : null,
+                const results = await Promise.allSettled(
+                    Array.from({ length: variantCount }, (_, i) => {
+                        const variantPayload = {
+                            ...basePayload,
+                            prompt:      this.prompt + (variantCount > 1 ? (variationHints[i] || '') : ''),
+                            seed:        variantCount > 1 ? Math.floor(Math.random() * 2_000_000_000) : undefined,
+                            temperature: variantCount > 1 ? 0.9 : undefined,
+                        }
+                        return Nova.request().post('/nova-vendor/nova-ai-studio/image/generate', variantPayload)
+                    })
+                )
+
+                const newCards = []
+                const errors   = []
+                let totalCost  = 0
+                let cardSeq    = 0
+
+                results.forEach((result, variantIdx) => {
+                    if (result.status === 'rejected') {
+                        errors.push(result.reason?.response?.data?.message || this.__('Eroare de conexiune.'))
+                        return
+                    }
+
+                    const data = result.value.data
+                    if (!data.success) {
+                        errors.push(data.message || this.__('Eroare la generare.'))
+                        return
+                    }
+
+                    const urls = Array.isArray(data.images) && data.images.length
+                        ? data.images
+                        : (data.image_url ? [data.image_url] : [])
+
+                    if (urls.length === 0) { return }
+
+                    const callCost     = data.cost ?? null
+                    const perImageCost = callCost != null ? callCost / urls.length : null
+                    if (callCost) { totalCost += callCost }
+
+                    urls.forEach((url) => {
+                        newCards.push({
+                            id:        batchId + (++cardSeq),
+                            batchId,
+                            url,
+                            prompt:    this.prompt,
+                            model:     this.model,
+                            modelName,
+                            cost:      perImageCost,
+                            timestamp: new Date(),
+                            isNew:     true,
+                            variant:   variantIdx + 1,
+                            variantOf: variantCount,
+                        })
+                    })
                 })
 
-                if (res.data.success) {
-                    const wasEmpty = this.generatedImages.length === 0
-                    // Prepend to gallery — newest first
-                    this.generatedImages.unshift({
-                        id:        Date.now(),
-                        url:       res.data.image_url,
-                        prompt:    this.prompt,
-                        model:     this.model,
-                        modelName: this.currentModelName(),
-                        cost:      res.data.cost ?? null,
-                        timestamp: new Date(),
-                    })
-                    if (res.data.cost) { this.$emit('cost', res.data.cost) }
-                    this.$nextTick(() => {
-                        if (wasEmpty && this.$refs.gallery) {
-                            this.$refs.gallery.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                        }
-                    })
-                } else {
-                    this.error = res.data.message || this.__('Eroare la generare.')
+                if (newCards.length === 0) {
+                    this.error = errors[0] || this.__('Modelul nu a returnat nicio imagine.')
+                    return
                 }
+
+                // Clear "new" flag from previous batches
+                this.generatedImages.forEach(img => { img.isNew = false })
+                this.generatedImages = [...newCards, ...this.generatedImages]
+
+                if (totalCost > 0) { this.$emit('cost', totalCost) }
+
+                // Surface partial failures without blocking the successful images
+                if (errors.length > 0) {
+                    const okCount = newCards.length
+                    this.error = `${okCount}/${variantCount} ${this.__('variante generate')}. ${errors[0]}`
+                }
+
+                this.$nextTick(() => {
+                    if (wasEmpty && this.$refs.gallery) {
+                        this.$refs.gallery.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                    }
+                })
             } catch (e) {
                 this.error = e?.response?.data?.message || this.__('Eroare de conexiune.')
             } finally {
@@ -366,6 +485,13 @@ export default {
     mounted() {
         document.addEventListener('click', this.onDocumentClick)
         document.addEventListener('keydown', this.onDocumentKeydown)
+        this.loadPrompts()
+    },
+
+    activated() {
+        // Refresh prompts when the tab is re-shown via KeepAlive,
+        // so newly-created prompts from PromptsTab appear here.
+        this.loadPrompts()
     },
 
     beforeUnmount() {
@@ -385,14 +511,15 @@ export default {
 .it-form { display: flex; flex-direction: column; gap: 0.875rem; }
 .it-row { display: grid; gap: 0.75rem; }
 .it-row--2 { grid-template-columns: 1fr 1fr; }
+.it-row--3 { grid-template-columns: 1fr 1fr 1fr; }
 .it-field { display: flex; flex-direction: column; gap: 0.3rem; }
 .it-label { font-size: 0.78rem; font-weight: 600; color: var(--ai-text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .it-optional { font-weight: 400; text-transform: none; letter-spacing: 0; }
 .it-hint { font-size: 0.72rem; color: var(--ai-text-faint); }
 .it-select { width: 100%; }
 
-.it-source-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 250px)); gap: 8px; margin-bottom: 8px; }
-.it-source-thumb { position: relative; border: 1px solid var(--ai-border); border-radius: 6px; overflow: hidden; aspect-ratio: 1; max-width: 250px; }
+.it-source-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.it-source-thumb { position: relative; border: 1px solid var(--ai-border); border-radius: 6px; overflow: hidden; aspect-ratio: 1; }
 .it-source-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .it-source-remove { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(239, 68, 68, 0.9); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s; }
 .it-source-thumb:hover .it-source-remove { opacity: 1; }

@@ -459,11 +459,19 @@ class AiStudioController
                     return ($providerPriority[$provider] ?? 99).'_'.$provider;
                 })
                 ->values()
-                ->map(fn (array $model) => [
-                    'id'         => $model['id'],
-                    'name'       => $model['name'].$this->formatPricing($model['pricing'] ?? null),
-                    'modalities' => data_get($model, 'architecture.output_modalities', ['image']),
-                ])
+                ->map(function (array $model) {
+                    $id              = $model['id'];
+                    $defaultMax      = (int) config('nova-ai-studio.image_generation.max_source_images.default', 3);
+                    $perModel        = (array) config('nova-ai-studio.image_generation.max_source_images.per_model', []);
+                    $maxSourceImages = (int) ($perModel[$id] ?? $defaultMax);
+
+                    return [
+                        'id'                => $id,
+                        'name'              => $model['name'].$this->formatPricing($model['pricing'] ?? null),
+                        'modalities'        => data_get($model, 'architecture.output_modalities', ['image']),
+                        'max_source_images' => $maxSourceImages,
+                    ];
+                })
                 ->all();
         });
     }

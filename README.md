@@ -179,11 +179,19 @@ Fișier: `config/nova-ai-studio.php`
 
 ```php
 'image_generation' => [
-    'providers'    => ['google', 'openai'],
-    'aspect_ratios'=> ['1:1', '16:9', '9:16', '3:4', '4:3', ...],
-    'sizes'        => ['0.5K', '1K', '2K', '4K'],
+    'providers'         => ['google', 'openai'],
+    'aspect_ratios'     => ['1:1', '16:9', '9:16', '3:4', '4:3', ...],
+    'sizes'             => ['0.5K', '1K', '2K', '4K'],
+    'max_source_images' => [
+        'default'   => 3,
+        'per_model' => [
+            'google/gemini-3.1-flash-image-preview' => 10,
+        ],
+    ],
 ],
 ```
+
+> Limita de imagini sursă (`max_source_images`) este expusă per-model în răspunsul `/image-models` și aplicată atât server-side (în `ImageController::generate`) cât și în UI (selectorul de upload).
 
 ### Generare Video (experimental)
 
@@ -223,7 +231,7 @@ Fișier: `config/nova-ai-studio.php`
 |---|---|
 | **Chat** | Conversații AI cu streaming, web search, system prompt, prompt-uri salvate |
 | **Text** | Generare text cu selector model, stil, prompt template și traducere multi-limbă |
-| **Imagini** | Generare imagini cu aspect ratio și rezoluție configurabile |
+| **Imagini** | Generare imagini cu aspect ratio, rezoluție, **variante paralele 1–4** și **Prompt Template** filtrat |
 | **Analiză imagine** | Upload + analiză vizuală cu prompt template |
 | **Video** *(experimental)* | Generare video AI — async job cu polling, video player, download, paginație |
 | **Prompt-uri** | CRUD complet pentru gestionarea prompt-urilor salvate |
@@ -251,9 +259,13 @@ Fișier: `config/nova-ai-studio.php`
 ### Tab Imagini
 
 - Generare din prompt cu selector aspect ratio și rezoluție
-- **Multi-image source upload** — până la **3 imagini sursă** pentru generare image-to-image (modele multimodale); grid preview cu ștergere per imagine, suport drag & drop
+- **Multi-image source upload — limită per model**: până la **10 imagini sursă** pentru Google Nano Banana 2 (Gemini 3.1 Flash Image Preview), **3 imagini** pentru restul modelelor (configurabil în `image_generation.max_source_images`); grid preview cu ștergere per imagine, suport drag & drop
+- **Variante paralele 1–4** — generează simultan multiple imagini cu același prompt; fiecare variantă folosește un seed random + temperature 0.9 + hint subtil de variație pentru a forța rezultate diferite pe modele deterministe (Gemini Flash Image)
+- **Prompt Template** — dropdown filtrabil cu prompt-uri salvate marcate `for_image = true`, pre-populează textarea
+- **Persistență state cross-tab** — galeria, prompt-ul și opțiunile selectate rămân intacte la schimbarea tab-urilor (via `<KeepAlive>`)
+- Galerie cu batch grouping — toate imaginile dintr-o generare sunt marcate „NOU" împreună; cost total împărțit egal per imagine pe card
+- Mesaje de eroare detaliate când modelul refuză (text_reply + finish_reason loggate)
 - Descărcare directă a imaginilor generate
-- Vizualizare galerie cu istoricul generărilor din sesiune
 
 ### Tab Video (experimental)
 
@@ -300,6 +312,7 @@ Fișier: `config/nova-ai-studio.php`
 | `content` | `text` | Conținutul/instrucțiunile |
 | `for_chat` | `boolean` | Vizibil în tab Chat |
 | `for_text` | `boolean` | Vizibil în tab Text |
+| `for_image` | `boolean` | Vizibil în tab Imagini *(v2.4.0+)* |
 | `for_vision` | `boolean` | Vizibil în tab Analiză imagine |
 | `is_shared` | `boolean` | Partajat cu echipa |
 | `user_id` | `bigint` | Creatorul prompt-ului |
@@ -467,6 +480,18 @@ resources/
 - Rate limiting: 120 request/minut per IP
 - Credentiale API exclusiv prin variabile de mediu
 - Verificare API key la încărcare — mesaj informativ dacă lipsește/e invalidă
+
+---
+
+## Istoric versiuni
+
+| Versiune | Data | Modificări |
+|---|---|---|
+| **2.4.0** | 2026-05-21 | Tab Imagini: limită `max_source_images` per model (10 pentru Gemini 3.1 Flash Image), variante paralele 1–4 cu seed + temperature + hint de variație, dropdown Prompt Template filtrat (`for_image`), persistență state cross-tab via `<KeepAlive>`. Prompts: nouă coloană `for_image` + scope `image` în API. Logging detaliat când modelul nu returnează imagini. |
+| 2.3.0 | 2026-04 | Image meta revamp, layout fixes, video & image model updates |
+| 2.2.x | 2026-04 | Video tab improvements, delete jobs |
+| 2.1.0 | 2026-04 | Multi-image upload (până la 3 imagini sursă) |
+| 2.0.x | 2026-03 | Release inițial v2 |
 
 ---
 

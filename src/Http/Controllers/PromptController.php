@@ -21,6 +21,7 @@ class PromptController extends AiStudioController
                 'chat'   => $query->forChat(),
                 'text'   => $query->forText(),
                 'vision' => $query->forVision(),
+                'image'  => $query->forImage(),
                 default  => null,
             };
         }
@@ -42,6 +43,7 @@ class PromptController extends AiStudioController
             'for_chat'   => 'sometimes|boolean',
             'for_text'   => 'sometimes|boolean',
             'for_vision' => 'sometimes|boolean',
+            'for_image'  => 'sometimes|boolean',
             'is_shared'  => 'sometimes|boolean',
         ]);
 
@@ -52,6 +54,7 @@ class PromptController extends AiStudioController
             'for_chat'   => $data['for_chat']   ?? true,
             'for_text'   => $data['for_text']   ?? true,
             'for_vision' => $data['for_vision'] ?? false,
+            'for_image'  => $data['for_image']  ?? false,
             'is_shared'  => $data['is_shared']  ?? false,
         ]);
 
@@ -76,6 +79,7 @@ class PromptController extends AiStudioController
             'for_chat'   => 'sometimes|boolean',
             'for_text'   => 'sometimes|boolean',
             'for_vision' => 'sometimes|boolean',
+            'for_image'  => 'sometimes|boolean',
             'is_shared'  => 'sometimes|boolean',
         ]);
 

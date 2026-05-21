@@ -15,6 +15,7 @@ class Prompt extends Model
         'for_chat',
         'for_text',
         'for_vision',
+        'for_image',
         'is_shared',
     ];
 
@@ -24,6 +25,7 @@ class Prompt extends Model
             'for_chat'   => 'boolean',
             'for_text'   => 'boolean',
             'for_vision' => 'boolean',
+            'for_image'  => 'boolean',
             'is_shared'  => 'boolean',
         ];
     }
@@ -46,5 +48,10 @@ class Prompt extends Model
     public function scopeForVision($query)
     {
         return $query->where('for_vision', true);
+    }
+
+    public function scopeForImage($query)
+    {
+        return $query->where('for_image', true);
     }
 }
