@@ -487,6 +487,7 @@ resources/
 
 | Versiune | Data | Modificări |
 |---|---|---|
+| **2.4.1** | 2026-10-12 | **Securitate**: pagina tool-ului (`/nova-ai-studio`) se randa fără login (`Nova::router()` aplica doar `nova.middleware`), iar API-ul depindea doar de `canSee` al tool-ului (un vizitator îl făcea să crape cu 500 în loc de 401). Pagina e acum pe `nova` + `Authenticate` Nova + `viewNova` + `Authorize` al tool-ului; API-ul pe `nova:api` + `Authorize`. Vizitator → redirect la login / 401; utilizator Nova fără `canSee` → 403. |
 | **2.4.0** | 2026-05-21 | Tab Imagini: limită `max_source_images` per model (10 pentru Gemini 3.1 Flash Image), variante paralele 1–4 cu seed + temperature + hint de variație, dropdown Prompt Template filtrat (`for_image`), persistență state cross-tab via `<KeepAlive>`. Prompts: nouă coloană `for_image` + scope `image` în API. Logging detaliat când modelul nu returnează imagini. |
 | 2.3.0 | 2026-04 | Image meta revamp, layout fixes, video & image model updates |
 | 2.2.x | 2026-04 | Video tab improvements, delete jobs |
