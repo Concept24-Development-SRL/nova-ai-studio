@@ -40,7 +40,7 @@ final class BrandProfile
         try {
             $text = app(self::BINDING)->forRole($role);
         } catch (Throwable $e) {
-            report($e);
+            self::reportOncePerRequest($e);
 
             return null;
         }
@@ -60,6 +60,21 @@ final class BrandProfile
         }
 
         return $text;
+    }
+
+    /**
+     * A failing host read is reported once per request (scoped, so an Octane worker or queue worker starts each
+     * request / job with a fresh flag), not once per prompt built.
+     */
+    private static function reportOncePerRequest(Throwable $e): void
+    {
+        app()->scopedIf(self::BINDING.'.failure_reported', fn (): object => new \stdClass);
+        $flag = app(self::BINDING.'.failure_reported');
+
+        if (! isset($flag->reported)) {
+            $flag->reported = true;
+            report($e);
+        }
     }
 
     /** The prompt with the role's profile text after it; the very same string when there is none. */
