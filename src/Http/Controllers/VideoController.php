@@ -4,6 +4,7 @@ namespace Concept24\NovaAiStudio\Http\Controllers;
 
 use Concept24\NovaAiStudio\Models\AiStudioLog;
 use Concept24\NovaAiStudio\Models\VideoJob;
+use Concept24\NovaAiStudio\Support\BrandProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -68,7 +69,7 @@ class VideoController extends AiStudioController
         // Build the OpenRouter payload
         $payload = [
             'model'  => $modelConfig['id'],
-            'prompt' => $prompt,
+            'prompt' => BrandProfile::appendTo($prompt, BrandProfile::VIDEO),
         ];
 
         if ($duration) {

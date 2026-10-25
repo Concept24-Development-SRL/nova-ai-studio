@@ -133,6 +133,14 @@ Fișier: `config/nova-ai-studio.php`
 | `timeout_text` | `OPENROUTER_TIMEOUT_TEXT` | `60` | Timeout (secunde) pentru operații text |
 | `timeout_image` | `OPENROUTER_TIMEOUT_IMAGE` | `180` | Timeout (secunde) pentru generare imagini |
 
+### Profilul AI al magazinului (opțional)
+
+| Cheie | Env | Default | Descriere |
+|---|---|---|---|
+| `brand_profile.enabled` | `NOVA_AI_STUDIO_BRAND_PROFILE` | `true` | Citește profilul AI al magazinului când aplicația gazdă îl oferă; `false` lasă prompturile neschimbate |
+| `brand_profile.max_chars` | — | `8000` | Plafonul textului pentru rolurile `texts` și `translations` |
+| `brand_profile.media_max_chars` | — | `1500` | Plafonul textului pentru rolurile `images` și `video` |
+
 ### Tab Chat
 
 | Cheie | Env | Default | Descriere |
@@ -299,6 +307,21 @@ Fișier: `config/nova-ai-studio.php`
 - **Vizualizare** detalii prompt selectat
 - **Ștergere** cu confirmare dialog
 - Badge-uri vizuale: `[Chat]` `[Text]` `[Vision]` `[Partajat]`
+
+### Profilul AI al magazinului (opțional)
+
+Când aplicația gazdă leagă în container `concept24.brand_book` (modulul AI Marketing din C24CMS), fiecare tab primește textul propriului rol din profil:
+
+| Tab | Rolul | Unde ajunge textul |
+|---|---|---|
+| **Text** (șabloanele de generare) | `texts` | la finalul promptului de sistem |
+| **Text** (traducerea) | `translations` | la finalul promptului de sistem al traducătorului |
+| **Imagini** | `images` | după promptul operatorului, în mesajul trimis modelului |
+| **Video** | `video` | după promptul operatorului, în cererea trimisă modelului |
+
+Promptul operatorului rămâne cel salvat și afișat: `VideoJob` și răspunsurile păstrează textul scris de operator, profilul se adaugă doar în cererea către model.
+
+Prompturile rămân identice cu cele de dinainte în patru cazuri neutre: aplicația nu oferă binding-ul, profilul nu are text pentru rol, citirea eșuează (eroarea e raportată, nu aruncată) sau textul depășește plafonul (cu un avertisment în log). Al cincilea comutator e `NOVA_AI_STUDIO_BRAND_PROFILE=false`. Fără migrații.
 
 ---
 

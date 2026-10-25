@@ -3,6 +3,7 @@
 namespace Concept24\NovaAiStudio\Http\Controllers;
 
 use Concept24\NovaAiStudio\Models\AiStudioLog;
+use Concept24\NovaAiStudio\Support\BrandProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -73,7 +74,7 @@ class TextController extends AiStudioController
         ];
 
         $messages  = [
-            ['role' => 'system', 'content' => $templateConfigs[$template]['system']],
+            ['role' => 'system', 'content' => BrandProfile::appendTo($templateConfigs[$template]['system'], BrandProfile::TEXTS)],
             ['role' => 'user',   'content' => $templateConfigs[$template]['user']],
         ];
         $maxTokens   = min((int) ($request->input('max_tokens', 500)), 2000);
@@ -176,7 +177,7 @@ class TextController extends AiStudioController
                 ->post('https://openrouter.ai/api/v1/chat/completions', [
                     'model'                 => $model,
                     'messages'              => [
-                        ['role' => 'system', 'content' => "You are a professional translator. Translate the following text to {$targetLang}. Return only the translated text, no explanations."],
+                        ['role' => 'system', 'content' => BrandProfile::appendTo("You are a professional translator. Translate the following text to {$targetLang}. Return only the translated text, no explanations.", BrandProfile::TRANSLATIONS)],
                         ['role' => 'user',   'content' => $text],
                     ],
                     'temperature'           => 0.1,

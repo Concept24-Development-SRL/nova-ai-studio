@@ -14,6 +14,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | The shop's AI profile (optional)
+    |--------------------------------------------------------------------------
+    | When the host application binds `concept24.brand_book` (AI Marketing), the text it gives for a role
+    | (texts, translations, images, video) is appended to the prompts of that role. No binding, no text,
+    | an error or a text over the cap: the prompts are exactly what they are without it.
+    */
+    'brand_profile' => [
+        'enabled'         => env('NOVA_AI_STUDIO_BRAND_PROFILE', true),
+        'max_chars'       => 8000,
+        'media_max_chars' => 1500,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Chat Tab
     |--------------------------------------------------------------------------
     */

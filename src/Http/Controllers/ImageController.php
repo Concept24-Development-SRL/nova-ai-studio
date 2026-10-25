@@ -3,6 +3,7 @@
 namespace Concept24\NovaAiStudio\Http\Controllers;
 
 use Concept24\NovaAiStudio\Models\AiStudioLog;
+use Concept24\NovaAiStudio\Support\BrandProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -28,6 +29,8 @@ class ImageController extends AiStudioController
         if (empty($prompt)) {
             return response()->json(['success' => false, 'message' => 'Prompt is required'], 422);
         }
+
+        $modelPrompt = BrandProfile::appendTo($prompt, BrandProfile::IMAGES);
 
         $allowedAspectRatios = config('nova-ai-studio.image_generation.aspect_ratios', []);
         $allowedSizes        = config('nova-ai-studio.image_generation.sizes', []);
@@ -61,9 +64,9 @@ class ImageController extends AiStudioController
             foreach ($sourceImages as $img) {
                 $messageContent[] = ['type' => 'image_url', 'image_url' => ['url' => $img]];
             }
-            $messageContent[] = ['type' => 'text', 'text' => $prompt];
+            $messageContent[] = ['type' => 'text', 'text' => $modelPrompt];
         } else {
-            $messageContent = $prompt;
+            $messageContent = $modelPrompt;
         }
 
         $payload = [
