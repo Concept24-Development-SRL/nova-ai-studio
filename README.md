@@ -138,8 +138,8 @@ Fișier: `config/nova-ai-studio.php`
 | Cheie | Env | Default | Descriere |
 |---|---|---|---|
 | `brand_profile.enabled` | `NOVA_AI_STUDIO_BRAND_PROFILE` | `true` | Citește profilul AI al magazinului când aplicația gazdă îl oferă; `false` lasă prompturile neschimbate |
-| `brand_profile.max_chars` | — | `8000` | Plafonul textului pentru rolurile `texts` și `translations` |
-| `brand_profile.media_max_chars` | — | `1500` | Plafonul textului pentru rolurile `images` și `video` |
+| `brand_profile.max_chars` | `NOVA_AI_STUDIO_BRAND_PROFILE_MAX_CHARS` | fără plafon | Plafonul textului pentru rolurile `texts` și `translations` (`null`/`0` = fără plafon) |
+| `brand_profile.media_max_chars` | — | `1500` | Textul pentru rolurile `images` și `video` e potrivit la acest plafon |
 
 ### Tab Chat
 
@@ -321,7 +321,7 @@ Când aplicația gazdă leagă în container `concept24.brand_book` (modulul AI 
 
 Promptul operatorului rămâne cel salvat și afișat: `VideoJob` și răspunsurile păstrează textul scris de operator, profilul se adaugă doar în cererea către model.
 
-Prompturile rămân identice cu cele de dinainte în patru cazuri neutre: aplicația nu oferă binding-ul, profilul nu are text pentru rol, citirea eșuează (eroarea e raportată, nu aruncată) sau textul depășește plafonul (cu un avertisment în log). Al cincilea comutator e `NOVA_AI_STUDIO_BRAND_PROFILE=false`. Fără migrații.
+Prompturile rămân identice cu cele de dinainte în trei cazuri neutre: aplicația nu oferă binding-ul, profilul nu are text pentru rol sau citirea eșuează (eroarea e raportată, nu aruncată). Textele nu au plafon implicit; un text peste plafon (imaginile și video: 1 500 de caractere) nu se renunță, ci se potrivește: se păstrează liniile întregi de la început și eticheta de închidere, cu o linie info în log. Al patrulea comutator e `NOVA_AI_STUDIO_BRAND_PROFILE=false`. Fără migrații.
 
 ---
 
